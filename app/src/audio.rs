@@ -58,6 +58,9 @@ impl SharedF64 {
 /// The listening thread owns the microphone and closes it when told to stop.
 struct Input {
     heard: Receiver<Heard>,
+    /// The sound itself, while `Engine::recording` is on.
+    sound: Receiver<Vec<f32>>,
+    rate: f64,
     stop: Arc<AtomicBool>,
     thread: std::thread::JoinHandle<()>,
 }
@@ -75,6 +78,7 @@ pub struct Engine {
     loudness: Arc<SharedF64>,
     /// The microphone is on but sends nothing at all.
     muted: Arc<AtomicBool>,
+    recording: Arc<AtomicBool>,
     output: Option<(Stream, Sender<Option<Play>>, f64)>,
     input: Option<Input>,
     pub output_error: Option<String>,
@@ -91,6 +95,7 @@ impl Engine {
             pitch: SharedF64::new(),
             loudness: SharedF64::new(),
             muted: Arc::new(AtomicBool::new(false)),
+            recording: Arc::new(AtomicBool::new(false)),
             output: None,
             input: None,
             output_error: None,
@@ -154,6 +159,16 @@ impl Engine {
         self.loudness.set(None);
     }
 
+    /// Turns `sound` on or off.
+    pub fn record(&self, on: bool) {
+        self.recording.store(on, Ordering::Release);
+    }
+
+    /// The sound that came in since the last call, and its sample rate.
+    pub fn sound(&self) -> Option<(Vec<f32>, f64)> {
+        self.input.as_ref().map(|i| (i.sound.try_iter().flatten().collect(), i.rate))
+    }
+
     pub fn microphone_muted(&self) -> bool {
         self.input.is_some() && self.muted.load(Ordering::Acquire)
     }
@@ -214,6 +229,7 @@ impl Engine {
         let rate = config.sample_rate() as f64;
         let (sound_tx, sound_rx) = channel::<(Vec<f32>, f64)>();
         let (heard_tx, heard_rx) = channel();
+        let (raw_tx, raw_rx) = channel();
         let stream = match config.sample_format() {
             SampleFormat::F32 => input_stream::<f32>(&device, config.into(), self.epoch, sound_tx),
             SampleFormat::I16 => input_stream::<i16>(&device, config.into(), self.epoch, sound_tx),
@@ -225,10 +241,11 @@ impl Engine {
         let stop = Arc::new(AtomicBool::new(false));
         let (pitch, loudness) = (self.pitch.clone(), self.loudness.clone());
         let (stopped, muted) = (stop.clone(), self.muted.clone());
+        let raw = (self.recording.clone(), raw_tx);
         muted.store(false, Ordering::Release);
         // Pitch finding is too slow for the sound card's own thread.
         let thread = std::thread::spawn(move || {
-            listen(rate, sound_rx, heard_tx, &pitch, &loudness, &stopped, &muted);
+            listen(rate, sound_rx, heard_tx, raw, &pitch, &loudness, &stopped, &muted);
             drop(stream);
             // After a restart, the pitch belongs to the newer thread.
             if !stopped.load(Ordering::Acquire) {
@@ -236,14 +253,16 @@ impl Engine {
                 loudness.set(None);
             }
         });
-        Ok(Input { heard: heard_rx, stop, thread })
+        Ok(Input { heard: heard_rx, sound: raw_rx, rate, stop, thread })
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn listen(
     rate: f64,
     sound: Receiver<(Vec<f32>, f64)>,
     heard: Sender<Heard>,
+    (recording, raw): (Arc<AtomicBool>, Sender<Vec<f32>>),
     pitch: &SharedF64,
     loudness: &SharedF64,
     stop: &AtomicBool,
@@ -276,6 +295,9 @@ fn listen(
         samples += chunk.len() as u64;
         quiet = if chunk.iter().all(|s| s.abs() < MUTED_LEVEL) { quiet + chunk.len() } else { 0 };
         muted.store(quiet as f64 > rate, Ordering::Release);
+        if recording.load(Ordering::Acquire) {
+            let _ = raw.send(chunk.clone());
+        }
         for h in listener.push(&chunk) {
             if heard.send(Heard { time: h.time + z, ..h }).is_err() {
                 return;

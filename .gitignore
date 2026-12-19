@@ -2,3 +2,4 @@
 *.keystore
 # Songs people typed in stay on their own device.
 my-songs.txt
+my-guitar/

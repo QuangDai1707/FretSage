@@ -9,6 +9,7 @@ pub mod listen;
 pub mod metronome;
 pub mod mysongs;
 pub mod progress;
+pub mod samples;
 pub mod soundcheck;
 pub mod synth;
 pub mod tab;

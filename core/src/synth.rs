@@ -7,7 +7,7 @@ use crate::tuner::midi_to_hz;
 
 /// Renders the whole tab as clean mono sound. Sample 0 is beat 0.
 pub fn render(tab: &Tab, sample_rate: f64) -> Vec<f32> {
-    let mut out = strings(tab, sample_rate, false);
+    let mut out = strings(tab, sample_rate, false, |_| true);
     // Big chords add up. Turn everything down together so that nothing is cut off.
     let peak = out.iter().fold(0.0f32, |a, s| a.max(s.abs()));
     if peak > 0.95 {
@@ -18,33 +18,58 @@ pub fn render(tab: &Tab, sample_rate: f64) -> Vec<f32> {
 
 /// The same, as a distorted electric guitar.
 pub fn render_metal(tab: &Tab, sample_rate: f64) -> Vec<f32> {
-    let mut out = strings(tab, sample_rate, true);
-    amp::metal(&mut out, sample_rate);
+    render_metal_where(tab, sample_rate, |_| true)
+}
+
+/// Only the notes whose place in the tab passes `play`. The rest stay silent.
+pub(crate) fn render_metal_where(tab: &Tab, sample_rate: f64, play: impl Fn(usize) -> bool) -> Vec<f32> {
+    let mut out = strings(tab, sample_rate, true, play);
+    if out.iter().any(|&s| s != 0.0) {
+        amp::metal(&mut out, sample_rate);
+    }
     out
 }
 
+/// When a note stops, in beats. A string can only ring until it is played again.
+pub(crate) fn end_beat(tab: &Tab, i: usize) -> f64 {
+    let note = &tab.notes[i];
+    let next = tab.notes[i + 1..].iter().find(|n| n.string == note.string && n.beat > note.beat);
+    (note.beat + note.length).min(next.map_or(f64::INFINITY, |n| n.beat))
+}
+
+/// A slide starts at the pitch of the note before it on that string: how many frets away?
+pub(crate) fn glide(tab: &Tab, i: usize) -> f64 {
+    let note = &tab.notes[i];
+    let from = tab.notes[..i].iter().rev().find(|n| n.string == note.string && n.beat < note.beat);
+    match (note.technique, from) {
+        (Technique::Slide, Some(n)) => n.fret as f64 - note.fret as f64,
+        _ => 0.0,
+    }
+}
+
+/// How many frets too high the string is, `t` seconds after it was played.
+pub(crate) fn pitch_at(technique: Technique, glide: f64, t: f64) -> f64 {
+    match technique {
+        Technique::Bend => ((t - 0.08) / 0.15).clamp(0.0, 1.0),
+        Technique::Vibrato => 0.35 * (1.0 - (t * 5.5 * std::f64::consts::TAU).cos()) / 2.0,
+        Technique::Slide => glide * (1.0 - t / 0.06).max(0.0),
+        _ => 0.0,
+    }
+}
+
 /// `damped`: distortion makes quiet sounds loud, so muted notes have to die away faster.
-fn strings(tab: &Tab, sample_rate: f64, damped: bool) -> Vec<f32> {
+fn strings(tab: &Tab, sample_rate: f64, damped: bool, play: impl Fn(usize) -> bool) -> Vec<f32> {
     let per_beat = 60.0 / tab.bpm * sample_rate;
     let tail = sample_rate * 0.5;
     let mut out = vec![0.0f32; (tab.beats() * per_beat + tail) as usize];
     for (i, note) in tab.notes.iter().enumerate() {
+        if !play(i) {
+            continue;
+        }
         let start = (note.beat * per_beat) as usize;
-        // A string can only ring until it is played again.
-        let next = tab.notes[i + 1..]
-            .iter()
-            .find(|n| n.string == note.string && n.beat > note.beat)
-            .map_or(f64::INFINITY, |n| n.beat);
-        let end = (note.beat + note.length).min(next) * per_beat;
-        let length = (end as usize).saturating_sub(start);
+        let length = ((end_beat(tab, i) * per_beat) as usize).saturating_sub(start);
         let fade = (sample_rate * 0.01) as usize;
-        // A slide starts at the pitch of the note before it on that string.
-        let from = tab.notes[..i].iter().rev().find(|n| n.string == note.string && n.beat < note.beat);
-        let glide = match (note.technique, from) {
-            (Technique::Slide, Some(n)) => n.fret as f64 - note.fret as f64,
-            _ => 0.0,
-        };
-        for (k, s) in voice(tab, note, glide, length, sample_rate, damped).into_iter().enumerate() {
+        for (k, s) in voice(tab, note, glide(tab, i), length, sample_rate, damped).into_iter().enumerate() {
             let release = ((length - k) as f32 / fade as f32).min(1.0);
             out[start + k] += s * release * 0.3;
         }
@@ -55,13 +80,7 @@ fn strings(tab: &Tab, sample_rate: f64, damped: bool) -> Vec<f32> {
 /// One note, with its technique.
 fn voice(tab: &Tab, note: &Note, glide: f64, length: usize, sample_rate: f64, damped: bool) -> Vec<f32> {
     let hz = midi_to_hz(tab.midi(note) as f64);
-    // How many frets too high the string is, after `t` seconds.
-    let pitch = |t: f64| match note.technique {
-        Technique::Bend => ((t - 0.08) / 0.15).clamp(0.0, 1.0),
-        Technique::Vibrato => 0.35 * (1.0 - (t * 5.5 * std::f64::consts::TAU).cos()) / 2.0,
-        Technique::Slide => glide * (1.0 - t / 0.06).max(0.0),
-        _ => 0.0,
-    };
+    let pitch = |t: f64| pitch_at(note.technique, glide, t);
     let mut sound: Vec<f32> = match note.technique {
         Technique::Bend | Technique::Vibrato | Technique::Slide => {
             let source: Vec<f32> = pluck(hz, length * 2 + 2, sample_rate).collect();

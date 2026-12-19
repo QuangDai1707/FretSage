@@ -2,6 +2,7 @@
 
 mod audio;
 mod headstock;
+mod mysound;
 
 use audio::Engine;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, RichText, Sense, Stroke, Ui};
@@ -11,6 +12,7 @@ use fretsage_core::lessons::{self, Lesson};
 use fretsage_core::listen::Heard;
 use fretsage_core::mysongs::{self, Song};
 use fretsage_core::progress::Progress;
+use fretsage_core::samples::{self, Kit};
 use fretsage_core::soundcheck::{frets_off, NoteCheck, Phase, SoundCheck};
 use fretsage_core::tab::{midi_name, Tab, Technique, STANDARD_TUNING, STRING_NAMES};
 use fretsage_core::{exercises, listen, synth, tuner};
@@ -41,6 +43,25 @@ enum Screen {
     Exercises,
     Tuner,
     SoundCheck,
+    MySound,
+}
+
+/// The guitar that Listen plays with.
+#[derive(Clone, Copy, PartialEq)]
+enum Sound {
+    Metal,
+    Clean,
+    Mine,
+}
+
+impl Sound {
+    fn name(self) -> &'static str {
+        match self {
+            Sound::Metal => "Metal guitar",
+            Sound::Clean => "Clean guitar",
+            Sound::Mine => "My guitar",
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -133,8 +154,12 @@ pub struct FretSage {
     /// Percent of the level's normal tempo.
     tempo: f64,
     click: bool,
-    /// Listen sounds like a distorted guitar instead of a clean one.
-    distortion: bool,
+    sound: Sound,
+    /// The player's own recordings.
+    kit: Kit,
+    session: Option<mysound::Session>,
+    /// A single recording is being played until then.
+    sample_until: Option<f64>,
     controls: Controls,
     screen: Screen,
     run: Option<Run>,
@@ -172,6 +197,7 @@ impl FretSage {
             .and_then(|f| std::fs::read(f.with_file_name(SONG_FILE)).ok())
             .map(|t| mysongs::from_text(&String::from_utf8_lossy(&t)))
             .unwrap_or_default();
+        let kit = mysound::load(&save_file);
         let mut lessons = lessons::all();
         lessons.extend(my_songs.iter().map(Song::to_lesson));
         Self {
@@ -189,7 +215,10 @@ impl FretSage {
             level: Level::Easy,
             tempo: 100.0,
             click: true,
-            distortion: true,
+            sound: if kit.is_empty() { Sound::Metal } else { Sound::Mine },
+            kit,
+            session: None,
+            sample_until: None,
             controls: Controls::Guitar,
             screen: Screen::Lessons,
             run: None,
@@ -204,19 +233,19 @@ impl FretSage {
     }
 
     fn save(&mut self) {
-        self.write("progress.txt", &self.progress.to_text());
+        self.write("progress.txt", self.progress.to_text());
     }
 
     fn save_songs(&mut self) {
-        self.write(SONG_FILE, &mysongs::to_text(&self.my_songs));
+        self.write(SONG_FILE, mysongs::to_text(&self.my_songs));
     }
 
-    fn write(&mut self, name: &str, text: &str) {
+    fn write(&mut self, name: &str, content: impl AsRef<[u8]>) {
         let Some(file) = self.save_file.as_ref().map(|f| f.with_file_name(name)) else { return };
         let result = file
             .parent()
             .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::write(&file, text));
+            .and_then(|()| std::fs::write(&file, content));
         self.save_error = result.err().map(|e| format!("Could not save: {e}"));
     }
 
@@ -342,8 +371,12 @@ impl FretSage {
     fn start(&mut self, mode: Mode) {
         let tab = self.chosen_tab();
         let music = if mode == Mode::Listen {
-            let render = if self.distortion { synth::render_metal } else { synth::render };
-            render(&tab, self.engine.sample_rate())
+            let rate = self.engine.sample_rate();
+            match self.sound {
+                Sound::Metal => synth::render_metal(&tab, rate),
+                Sound::Clean => synth::render(&tab, rate),
+                Sound::Mine => samples::render(&tab, &self.kit, rate),
+            }
         } else {
             Vec::new()
         };
@@ -370,6 +403,9 @@ impl FretSage {
         self.engine.stop_listening();
         self.run = None;
         self.check = None;
+        self.session = None;
+        self.sample_until = None;
+        self.engine.record(false);
     }
 
     /// Moves the current run forward: listens, scores, and ends it.
@@ -438,7 +474,7 @@ impl FretSage {
 
     /// The tuner and the sound check listen all the time, the others only while playing.
     fn always_listens(&self) -> bool {
-        matches!(self.screen, Screen::Tuner | Screen::SoundCheck)
+        matches!(self.screen, Screen::Tuner | Screen::SoundCheck | Screen::MySound)
     }
 
     fn top_bar(&mut self, ui: &mut Ui) {
@@ -451,6 +487,7 @@ impl FretSage {
                 (Screen::Exercises, "Exercises"),
                 (Screen::Tuner, "Tuner"),
                 (Screen::SoundCheck, "Sound check"),
+                (Screen::MySound, "My sound"),
             ];
             for (screen, name) in screens {
                 if ui.selectable_label(self.screen == screen, name).clicked() {
@@ -464,6 +501,7 @@ impl FretSage {
                     self.stop();
                     self.screen = screen;
                     self.finished = None;
+                    self.sure = false;
                     if self.always_listens() {
                         self.engine.start_listening();
                     }
@@ -547,7 +585,12 @@ impl FretSage {
     fn speed_and_click(&mut self, ui: &mut Ui) {
         ui.add(egui::Slider::new(&mut self.tempo, 50.0..=120.0).step_by(5.0).fixed_decimals(0).suffix("% speed"));
         ui.checkbox(&mut self.click, "Metronome");
-        ui.checkbox(&mut self.distortion, "Distortion").on_hover_text("The guitar sound you hear with Listen");
+        let choices = [Sound::Metal, Sound::Clean, Sound::Mine];
+        egui::ComboBox::from_id_salt("sound").selected_text(self.sound.name()).show_ui(ui, |ui| {
+            for sound in choices.into_iter().filter(|&s| s != Sound::Mine || !self.kit.is_empty()) {
+                ui.selectable_value(&mut self.sound, sound, sound.name());
+            }
+        });
     }
 
     fn lesson_controls(&mut self, ui: &mut Ui) {
@@ -1214,7 +1257,7 @@ impl FretSage {
         }
         if before != Phase::Done && check.phase == Phase::Done {
             let report = format!("input {}\n{}", self.engine.input_name, check.report());
-            self.write("soundcheck.txt", &report);
+            self.write("soundcheck.txt", report);
         }
         if start {
             self.check = Some(SoundCheck::default());
@@ -1448,6 +1491,16 @@ impl eframe::App for FretSage {
         egui::Panel::top("top").frame(bar).show(ui, |ui| self.top_bar(ui));
         if self.screen == Screen::Tuner {
             egui::CentralPanel::default().show(ui, |ui| self.tuner(ui));
+            ui.ctx().request_repaint();
+            return;
+        }
+        if self.screen == Screen::MySound {
+            let now = ui.input(|i| i.time);
+            if self.sample_until.is_some_and(|t| now > t) {
+                self.engine.stop();
+                self.sample_until = None;
+            }
+            egui::CentralPanel::default().show(ui, |ui| self.my_sound(ui));
             ui.ctx().request_repaint();
             return;
         }
