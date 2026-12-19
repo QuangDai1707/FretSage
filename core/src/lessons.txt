@@ -1,0 +1,900 @@
+== Getting ready
+
+# Know your guitar
+@ 60
+An electric guitar has three parts. The headstock holds the tuning pegs. The neck carries the fretboard, split by metal frets, with dots to help you find your way. The body holds the pickups, the bridge, the knobs and the jack for the cable.
+
+Pickups turn string movement into sound. Single coils are thin and bright. Humbuckers are thick and loud, which is why heavy styles like them. The one near the bridge bites, the one near the neck is round. Any electric guitar can play metal.
+
+The strings are counted from the thinnest (1) to the thickest (6). Play each open string from thick to thin and say its name: E, A, D, G, B, E.
+> q 0 .0 ..0 ...0 | ....0 .....0 ....0 ...0 | ..0 .0 h 0
+
+# Sitting, standing and holding the pick
+@ 70
+Let the guitar balance by itself, on your leg or on a strap. Neither hand should hold it up. Practise both sitting and standing, because the neck feels different.
+
+Rest the thumb of the fretting hand behind the neck and press with your fingertips, just behind the fret. Hold the pick between thumb and the side of your first finger, with only a small tip showing.
+
+Pick the open low E slowly with downstrokes, then add one finger at a time.
+> [ q 0*4 | 1*2 2*2 | 3*2 4*2 | 0*4 ]x2
+
+# Getting in tune
+@ 60
+Tune every time you play. The Tuner screen does it for you: pluck a string and follow the needle.
+
+You can also tune by ear once the low E is right. Fret 5 on one string gives the pitch of the next open string. The only exception is the B string: use fret 4 of the G string.
+
+Each pair below should sound the same. If it does not, turn the peg of the open string.
+> q 5 5 .0 .0 | .5 .5 ..0 ..0 | ..5 ..5 ...0 ...0 | ...4 ...4 ....0 ....0 | ....5 ....5 .....0 .....0
+
+# Finding a metal sound
+@ 90
+Distortion comes from turning up the gain (also called pre-amp) and using the master volume to set how loud it is. A distortion pedal adds even more. Use less gain than you think: too much turns riffs to mud.
+
+Bass, middle and treble shape the tone. Plenty of middle gives a classic rock sound. Less middle with more bass and treble gives a scooped thrash sound.
+
+Effects add space and movement. Reverb is a room, delay is an echo, chorus thickens clean chords and flange swooshes. For this app, switch delay and reverb off so it can hear you clearly.
+
+Play this once clean and once distorted, and listen to what changes.
+> q 022 e 0 0 q 022 e 0 0 | q 355 e 3 3 q 022 - | q 022 e 0 0 q 022 e 0 0 | q 577 355 h 022
+
+# Reading tab and rhythm
+@ 70
+Tab has six lines, one for each string. The thickest string is at the bottom. A number is the fret to press, and 0 is an open string. Numbers on top of each other are played together.
+
+In FretSage the notes travel to the orange line. The tail behind a note shows how long it rings. Thin vertical lines split the music into bars, and most bars here have four beats: count 1, 2, 3, 4.
+
+A whole note lasts four beats, a half note two, a quarter note one and an eighth note half a beat. This tab goes through them in that order.
+
+Small marks tell you how to play a note. PM is a palm mute, x a click without pitch, H a hammer-on, P a pull-off and ~~ a vibrato.
+> w 0 | h 3 3 | q 5*4 | e 3*8 | w 0
+
+== 1. First power chords
+
+# Power chords on the sixth string
+@ 70
+A power chord has two notes: the root, which gives its name, and the fifth, five letters higher. That is what the 5 in E5 means. It has no happy or sad colour, so it stays clear under heavy distortion.
+
+For E5, put your first finger on fret 2 of the A string and strike only the two thickest strings. Let the same finger lie lightly on the other strings to keep them quiet.
+
+To move it, play the root with your first finger and the fifth with your third, two frets higher and one string over. Fret 1 is F5, fret 3 is G5 and fret 5 is A5.
+> q 0 .2 h 02 | q 1 .3 h 13 | q 3 .5 h 35 | q 5 .7 h 57 | h 35 13 | w 02
+
+# Whole, half and quarter notes
+@ 80
+Now give the chords an exact length. Whole notes fill the bar, half notes fill half of it and quarter notes get one beat each. A dot makes a note half as long again, so a dotted half lasts three beats.
+
+Tap your foot and count out loud. Keep the chord pressed for its whole length, and look at the next position before you jump there.
+
+Names on the low E string: open E, 1 F, 3 G, 5 A, 7 B, 8 C, 10 D, 12 E.
+> w 02 | h 35 57 | q 02 02 35 35 | h. 57 q 35 | h. 8A q 79 | h 57 35 | q 13*2 35*2 | w 02
+
+# Power chords on the fifth string
+@ 80
+The same shape works one string over. Open A5 is the open A string with fret 2 on the D string. Slide it up for B5 at fret 2, C5 at 3 and D5 at 5.
+
+The low E string must stay silent now. Let the tip of your first finger touch it, or reach over with your thumb.
+
+Moving a riff to another root like this is called transposing. The shape of the riff stays, only the pitch changes.
+
+Names on the A string: open A, 2 B, 3 C, 5 D, 7 E, 8 F, 10 G, 12 A.
+> h .02 .24 | h .35 .57 | q .02 .02 .35 .35 | h .57 .35 | q .79*2 .57*2 | h .35 .24 | w .02
+
+# Switching between strings
+@ 84
+Riffs get easier when you choose the nearest chord instead of sliding all over one string. From G5 at fret 3 of the low string, C5 is right there at fret 3 of the A string.
+
+Move the whole hand as one shape. Lift just enough to slide, and change which string you keep quiet.
+> h 35 .35 | q 35 35 .35 .57 | h 57 .57 | q 57 57 .57 .35 | h .24 02 | q .24 .24 35 13 | w 02
+
+# Eighth notes
+@ 84
+Eighth notes split each beat in two. Count "1 and 2 and 3 and 4 and". Your foot goes down on the number and up on the "and".
+
+Use downstrokes for all of them. That gives an even, driving sound. Start slower than you want to, and stay loose in the wrist.
+> e 02*8 | e 35*4 57*4 | e 02*8 | e .35*4 .24*4 | [ e 02*4 35*2 57*2 ]x2 | w 02
+
+# Rests: playing the silence
+@ 92
+Silence hits as hard as sound. At a rest, stop the strings completely: relax the fretting fingers without leaving the strings, and touch them with your picking hand.
+
+Keep counting through every gap. The next chord has to land as if the silence was played too.
+> [ q 02 - 02 - | e 35 35 - 35 q 57 - | q 02 - e 02 02 q 35 | q 57 - - - ]x2
+
+# The slide
+@ 88
+Pick a chord, keep the pressure on and move to the next one without picking again. The second chord rings because your fingers never leave the strings.
+
+You can also slide into a note from nowhere, starting a few frets below, for a lazy growl. Press firmly: if the sound dies on the way, you lifted too early.
+> [ q 35 57's h 57 | q 02 02 e 35 57's q 57 | q .35 .57's h .57 | q .57 .35's h 02 ]x2
+
+# Song 1: Iron Doorway
+@ 88
+Your first whole song uses everything in this chapter. The slow A part leaves space around the chords. The B part drives in eighth notes. Then A comes back.
+
+Musicians write that as ABA. Practise each part on its own before joining them, and begin at 70% speed.
+> [ h 02 q 35 57's | h. 57 q - | h 02 q .35 .24 | h. 02 q - ]x2
+> [ e 02*8 | e 35*4 57*4 | e 02*8 | e .35*4 .24*4 ]x2
+> h 02 q 35 57's | h. 57 q - | h 02 q .35 .24 | w 02
+
+== 2. Heavier chords and palm muting
+
+# Three-note power chords
+@ 84
+Add the root again, one octave higher, and the chord grows. On the low string the shape is root, then two frets up on the next two strings: 1-3-3 for F5. Play the two upper notes with your third and fourth fingers, or lay the third finger over both.
+
+Open E5 is 0-2-2 with the first finger lying across. The name stays the same because no new note was added. It is just a fuller voicing.
+> q 0 .2 ..2 022 | 3 .5 ..5 355 | .0 ..2 ...2 .022 | .3 ..5 ...5 .355 | h 133 355 | h .244 .355 | w 022
+
+# Economy fingering
+@ 92
+Good players move as little as they can. If a finger can stay on its string during a change, leave it there.
+
+Try two-note chords with first and fourth finger instead of first and third. When you go between fret 0 and fret 1, play E5 with your second finger so the first is free for the F5.
+
+There is no single correct fingering. Try two, and keep the one that moves least and feels relaxed.
+> [ q 022 133 022 355 | q 133 022 h 133 | q 355 .355 .577 .355 | h 355 022 ]x2
+
+# Sharps and flats
+@ 88
+Between most letter names there is one more fret. A sharp raises a note by one fret and a flat lowers it by one, so that fret has two names: F sharp and G flat are the same place. Only B to C and E to F have nothing in between.
+
+On the low string fret 2 is F sharp, 4 is G sharp, 6 is B flat and 9 is C sharp. On the A string fret 1 is B flat, 4 is C sharp and 6 is E flat.
+
+Chords one fret apart sound tense, and metal loves that.
+> [ h 022 q 133 244 | h 355 q 244 133 | h 022 .133 | q .133 .022 h 022 ]x2
+
+# Palm muting
+@ 96
+This is the sound of metal. Rest the fleshy edge of your picking hand on the strings, exactly where they leave the bridge. The note becomes a short, thick thud but still has its pitch.
+
+Too far from the bridge and the note dies. Too close and it rings. Move in tiny steps until it chugs. Do not press down, or the pitch goes sharp.
+
+The marks PM show where to mute. Lift the hand where they stop.
+> [ e 0'p*8 | e 0*8 | e 0'p*4 3'p*2 5'p*2 | e 0'p*4 q 022 - ]x2
+
+# Pedal on the root
+@ 100
+Keep one low note going while chords change above it. That note is called a pedal. Mute the open string tightly, then lift the palm so each chord jumps out.
+
+The chord sounds accented without being picked harder, because everything around it is muted. Press the chord only when you need it.
+> [ e 022 0'p*3 355 0'p*3 | e 577 0'p*3 355 0'p 133 0'p | e 022 0'p*3 355 0'p*3 | e .133 0'p*3 .022 0'p*3 ]x2
+
+# Palm-muted chords
+@ 96
+Mute a whole power chord and it gets even heavier. Cover all the strings you play, and keep the pick attack firm.
+
+Use it to build a song: start muted, open the hand a little each bar, then let everything ring.
+> [ e 022'p*8 | e 355'p*4 133'p*4 | e 022'p*6 355*2 | e 133*4 022*4 ]x2
+
+# Song 2: Cellar Door
+@ 108
+A slow, evil pedal riff answers a wall of muted chords. The first part is all about contrast: tight mutes, then ringing chords.
+
+In the second part stay muted and even. If your arm gets tired, slow down and shake it out. Tension is the enemy of speed.
+> [ e 022 0'p*3 133 0'p*3 | e 355 0'p*3 q 133 022 | e 022 0'p*3 133 0'p*3 | e .133 0'p .022 0'p q 355 133 ]x2
+> [ e 022'p*8 | e 355'p*4 244'p*4 | e 022'p*8 | e .133'p*4 q .022 .133 ]x2
+> e 022 0'p*3 133 0'p*3 | e 355 0'p*3 q 133 022 | w 022
+
+== 3. Upbeats and feel
+
+# Fret-hand muting
+@ 96
+Lay your fretting fingers flat on the strings without pressing and strike. You hear a click with no pitch. Tab shows it as x. Use at least two fingers, or a faint whistling harmonic slips through.
+
+These clicks turn a riff into a drum kit. Keep the picking hand moving the same way for clicks and chords.
+
+FretSage does not score the clicks, because they have no pitch.
+> [ e 022 022 xxx xxx 022 022 xxx xxx | e 244 xxx 355 xxx 022 xxx xxx xxx | e 022 022 xxx xxx 355 355 xxx xxx | e 577 xxx 355 xxx q 022 - ]x2
+
+# Open D5 and open G5
+@ 92
+Two more open shapes save a lot of jumping. D5 is the open D string, fret 2 on the G string and fret 3 on the B string. Keep the two thick strings quiet with your thumb.
+
+Open G5 is fret 3 on the low E, the open D and G strings, and fret 3 on both thin strings. Let the finger on the low string lean against the A string to silence it.
+
+Your third finger can stay on fret 3 of the B string while you change between them.
+> [ h 3.0033 ..023 | q .022 .022 h ..023 | h 3.0033 .022 | q ..023 ..023 h 022 ]x2
+
+# Accents on the upbeat
+@ 96
+An upbeat is the "and" between two beats. Put a chord there and the riff starts to pull against the drums.
+
+Your foot still goes down on every beat. First get the muted eighths perfectly even, then open your palm on the "and" of 2. The second half adds an accent on beat 1 too.
+> [ e 0'p*3 022 0'p*4 | e 0'p*3 355 0'p*4 ]x2 | [ e 022 0'p*2 355 0'p*4 | e 022 0'p*2 133 0'p*2 355 133 ]x2
+
+# Upbeats against a rest
+@ 96
+Replace the note right after the upbeat with silence. Now nothing plays on beat 3, and you must feel it inside.
+
+Stop the chord cleanly. Then try the same rhythm with fret-hand clicks in the gaps, and notice how the feel changes although the accents do not.
+> [ e 022'p*3 355 - 022'p*3 | e 022'p*3 577 - 355 133 022 ]x2 | [ e 022 xxx xxx 355 - xxx 022 xxx ]x4
+
+# Rhythm variations
+@ 100
+One rhythm idea gives many riffs. Each bar below leans on the "and" of 2, but what surrounds it changes: mutes, rests, chord changes or clicks.
+
+Clap each bar while counting before you play it. If you can clap it, you can play it.
+> [ e 022 0'p*2 355 q 022 e 0'p*2 | e .355 .3'p*2 .577 - .355 q .244 | e 355 355 - 133 - 355 355 133 | e 022 xxx xxx 022 xxx 355 q 022 ]x2
+
+# Vibrato
+@ 80
+Vibrato makes a held note sing. Pull the string slightly sideways and let it come back, again and again, at an even pace. On the thick strings pull down toward the floor.
+
+Turn the wrist rather than wiggling the fingertip. Start with one slow pull per beat, then two, then four. Wide and slow sounds heavy, fast and narrow sounds nervous.
+> [ h 3'v 5'v | w 3'v | q 022 022 h 3'v | q 577 355 h .3'v ]x2
+
+# Song 3: Slow River
+@ 104
+A droning groove in E. The verse sits on one chord with an upbeat accent and clicks, so the feel matters more than the notes. The chorus opens up into long ringing chords.
+
+Let the repetition carry you. When it feels easy, lean back a little behind the click.
+> [ [ e 022 xxx xxx 022 - xxx 022 xxx ]x3 | e 022 xxx xxx 355 q 3'v - ]x2
+> [ h 3.0033 ..023 | h .022 022 ]x2
+> [ e 022 xxx xxx 022 - xxx 022 xxx ]x2 | e 355 355 355 .133 - .133 .022 355 | w 022
+
+== 4. Syncopation and rock and roll
+
+# Fourth diads
+@ 96
+A diad is any two-note chord. Take a three-note power chord and leave out the lowest note: what remains is the fifth below the root. It is still the same chord, but tighter and brighter. This shape is an interval called a fourth.
+
+Lay one finger flat across two strings at the same fret. The root is the upper note. Fret 5 on the A and D strings is G5, and fret 7 is A5.
+> [ q .55 .77 .55 .33 | e .22 .22 .33 .33 q .55 - | q ..77 ..55 ..77 ..AA | e .55 .55 .77's .77 q .55 .22 ]x2
+
+# Held upbeats: syncopation
+@ 92
+This time the chord on the upbeat is not followed by a mute or a rest. It keeps ringing over the next beat. Nothing happens on that beat except your foot.
+
+This is syncopation. Most people rush it. Keep tapping, and say "three" out loud while the chord rings.
+> [ e 022 0'p*2 355 _ 0'p*3 | e 022 0'p*2 577 _ _ 355 133 ]x2 | [ e .022 .0'p*2 .355 _ .0'p*3 | e .022 .0'p*2 .577 _ _ .355 .244 ]x2
+
+# Dotted quarters
+@ 92
+A dotted quarter lasts a beat and a half. Two of them and a quarter fill a bar: 3 + 3 + 2 eighths. It is the same syncopation written another way.
+
+You hear this rhythm everywhere in rock. Count all eight eighths and play on 1, 4 and 7.
+> [ q. 022 355 q 577 | q. .355 .244 q .022 | q. 022 355 q 133 | w 022 ]x2
+
+# Pushing over the bar line
+@ 92
+Play the chord of the next bar half a beat early, on the "and" of 4, and hold it into the new bar. The change leans forward and the riff gets urgent.
+
+The first beat of the bar is then silent for your pick, so the foot has to mark it.
+> e 022 0'p*3 q 022 e 0'p 355 | [ e _ 0'p*3 q 022 e 0'p .355 | e _ 0'p*3 q .244 e 0'p 355 ]x3 | w 022
+
+# Rock and roll comping
+@ 112
+This is the old rock and roll engine. Hold a two-note power chord and drop your fourth finger two frets higher on beats 2 and 4. That note is the sixth. One fret more gives the seventh.
+
+On open A that is fret 2, then 4, then 5 on the D string. Palm mute lightly and let it bounce.
+> [ e .02*2 .04*2 .02*2 .04*2 | e .02*2 .04*2 .05*2 .04*2 ]x2 | [ e 02*2 04*2 05*2 04*2 ]x2 | [ e 35*2 37*2 35*2 37*2 ]x2
+
+# The twelve-bar blues
+@ 116
+Twelve bars and three chords are behind thousands of songs. Number the notes of the key and take the first, fourth and fifth. In A those are A, D and E, written I, IV and V.
+
+The order is: four bars of I, two of IV, two of I, then one V, one IV and two I. Count the bars as you go: "1 2 3 4, 2 2 3 4, 3 2 3 4".
+> [ e .02*2 .04*2 .02*2 .04*2 ]x4 | [ e ..02*2 ..04*2 ..02*2 ..04*2 ]x2 | [ e .02*2 .04*2 .02*2 .04*2 ]x2 | e 02*2 04*2 02*2 04*2 | e ..02*2 ..04*2 ..02*2 ..04*2 | [ e .02*2 .04*2 .02*2 .04*2 ]x2
+
+# Twelve bars in E with a turnaround
+@ 112
+Move the pattern to E and the chords become E, A and B. The last bar jumps to the V chord. That is the turnaround: it pushes you back to the start.
+
+Heavy bands keep the chord changes but swap the bounce for a riff. Listen for I, IV and V in songs you know, even when only part of the twelve bars is used.
+> [ e 022 0'p*2 02 04*2 05 04 ]x4 | [ e .022 .0'p*2 .02 .04*2 .05 .04 ]x2 | [ e 022 0'p*2 02 04*2 05 04 ]x2 | e .24*2 .26*2 .24*2 .26*2 | e .02*2 .04*2 .02*2 .04*2 | e 022 0'p*2 02 04*2 05 04 | e 022 022 - .244 - .244 .244 .244
+
+# Song 4: Grease and Chrome
+@ 112
+A loose, strutting rock tune. The main riff mixes comping with fourth diads, and the second part walks through the blues changes.
+
+Stay relaxed and sit slightly behind the beat. Attitude counts more than perfection here. Stand up and move while you play it.
+> [ e .02*2 .04*2 .02 .04 .55 .77 | e .02*2 .04*2 q .55 .33 ]x3 | e .02*2 .04*2 .02 .04 .55 .77 | q .55 .33 h .022
+> [ e ..02*2 ..04*2 ..02*2 ..04*2 | e .02*2 .04*2 .02*2 .04*2 ]x2 | e 02*2 04*2 02*2 04*2 | e 02*2 04*2 q .244 .355
+> [ e .02*2 .04*2 .02 .04 .55 .77 | e .02*2 .04*2 q .55 .33 ]x2 | w .022
+
+== 5. Expression and open chords
+
+# Hammer-ons and pull-offs
+@ 84
+For a hammer-on, pick a note and drop another finger hard onto a higher fret of the same string. For a pull-off, do the opposite: flick the finger off sideways so it plucks the string as it leaves.
+
+Both sound smooth because only the first note is picked. Land right behind the fret, and make the quiet notes as loud as the picked ones.
+
+When both notes are fretted, keep the lower finger down the whole time.
+> [ e 0 3'h 0'o 3'h q 5 3 | e .0 .2'h .0'o .2'h q .3 .0 | e 5 3'o 0'o 3 q 5 022 | e .5 .3'o .5'h .3'o h 022 ]x2
+
+# String bending
+@ 76
+Push or pull a string sideways and its pitch climbs. A half-step bend should reach exactly the sound of the next fret. Play that fret first, remember the sound, then bend up to it.
+
+Put your second finger behind the third on the same string, and let both push. On the thick strings pull toward the floor. Let the note back down slowly to release.
+> [ h 6 5'b | e 0 3 q 5'b h 5 | h .4 .3'b | e .0 .2 q .3'b h .0 ]x2
+
+# Double upbeats
+@ 96
+Two upbeats in a row, one after the other, leave two downbeats empty. The riff seems to float and then falls back into place.
+
+Keep the foot strict. Say "1 and 2 AND 3 AND 4 and" and strike on the loud words.
+> [ e 022 0'p - 355 - 355 022 0'p | e 022 0'p*2 .133 _ .022 _ 0'p ]x2 | [ e .022 .0'p - .355 - .577 .355 .0'p | e 355 0'p*2 133 _ 022 _ 0'p ]x2
+
+# Open E, E minor, A and A minor
+@ 72
+Major and minor chords have three different notes. Between the root and the fifth comes the third, and it sets the mood. A major third sounds bright. Lower it by one fret and the chord turns dark: that is minor.
+
+E is 0-2-2-1-0-0 from the thickest string. Lift the finger on fret 1 for E minor. A is fret 2 on the D, G and B strings. For A minor the B string moves down to fret 1.
+
+Turn the gain down a little. Full chords get blurry with too much of it.
+> e 0 .2 ..2 ...1 ....0 .....0 q 022100 | e 0 .2 ..2 ...0 ....0 .....0 q 022000 | e .0 ..2 ...2 ....2 .....0 - q .02220 | e .0 ..2 ...2 ....1 .....0 - q .02210 | [ h 022100 .02220 | h 022000 .02210 ]x2
+
+# Open D, D minor, G and C
+@ 72
+D uses frets 2, 3 and 2 on the three thin strings with the open D below. D minor lowers the thinnest string to fret 1.
+
+G is 3-2-0-0-0-3 and C is fret 3, 2, 0, 1, 0 starting on the A string. Arch your fingers so the open strings can ring.
+
+Change slowly between two chords until you stop looking. A dry, very short strum is called staccato: release the pressure right after the hit.
+> e ..0 ...2 ....3 .....2 h ..0232 | e ..0 ...2 ....3 .....1 h ..0231 | e 3 .2 ..0 ...0 ....0 .....3 q 320003 | e .3 ..2 ...0 ....1 .....0 - q .32010 | [ h 320003 ..0232 | h .32010 320003 ]x2
+
+# Arpeggios
+@ 76
+Play the notes of a chord one after another instead of together. Hold the whole shape and let every string ring into the next. That is an arpeggio, and it is how many heavy songs open.
+
+Use a clean sound. Pick down on the way to the thin strings and up on the way back. Then try it with distortion and a palm mute.
+> [ e 0 .2 ..2 ...0 ....0 ...0 ..2 .2 | e .3 ..2 ...0 ....1 .....0 ....1 ...0 ..2 | e 3 ..0 ...0 ....0 .....3 ....0 ...0 ..0 | e ..0 ...2 ....3 .....2 ....3 ...2 ..0 ...2 ]x2
+
+# Song 5: Midnight Engine
+@ 120
+A hard rock song with real sections: an intro with open chords, a verse with lots of air, a chorus, and a riff built on hammer-ons.
+
+Two guitars could split this, one holding chords and one playing the riff. Record yourself on one part and play the other on top.
+> [ h .02220 ..0232 | h 320003 .02220 ]x2
+> [ q .022 e - .022 - .022 q - | q .022 e - .022 q ..023 3.0033 ]x3
+> [ q 320003 ..0232 h .02220 | q 320003 ..0232 h 022100 ]x2
+> [ e .0 .3'h .0'o .0 .0 .2'h .0'o 3 ]x3 | w .02220
+
+== 6. The blues scale
+
+# The blues scale in E and A
+@ 80
+Most metal riffs come from this scale. It has six notes: 1, flat 3, 4, flat 5, 5 and flat 7. In E those are E, G, A, B flat, B and D. The flat 5 is the nasty one.
+
+Learn it at the open position first. The same pattern starting on the A string gives A blues. Higher up, the same E notes sit between frets 3 and 7.
+
+Go up and down evenly until your fingers know it.
+> e 0 3 .0 .1 .2 ..0 ..2 ..0 | e .2 .1 .0 3 q 0 - | e .0 .3 ..0 ..1 ..2 ...0 ...2 ...0 | e ..2 ..1 ..0 .3 q .0 - | e 0 3 5 6 7 .5 .7 .5 | e 7 6 5 3 h 0
+
+# Riffs from the blues scale
+@ 100
+Pick a few scale notes, repeat them and you have a riff. Return to the low root often, so the ear knows where home is.
+
+Chords can follow the scale as well: use its notes as the roots of power chords. The last bars do exactly that.
+> [ e 0 0 3 0 .0 .1 .0 3 | e 0 0 3 0 .2 .0 q 3'v ]x2 | [ e .0 .0 .3 .0 ..0 ..1 ..0 .3 ]x2 | [ e 022 0'p 355 0'p 577 0'p 688 577 | e 022 0'p 355 355 h 022 ]x2
+
+# Many upbeats in a row
+@ 96
+Now the accents stay on the "and" for a whole bar or more. It should feel like the band is tripping forward while your foot stays calm.
+
+Write the count under the riff and tap the rhythm with your hand first. If you lose it, go back to the double upbeats lesson.
+> [ e 022 0'p - 355 - 577 - 355 | e - 133 - 133 022 0'p*3 ]x2 | [ e 022 0'p*2 355 _ 577 _ .244 | e _ .355 _ .244 _ 0'p*3 ]x2
+
+# Rhythmic patterns over the beat
+@ 104
+Repeat a group of three eighth notes while the beat goes in twos. The accent lands on the beat, then off it, then on it again. The pattern seems to rotate.
+
+Think in groups of three, and let the foot keep the beat. An ending of another length brings you back to beat 1. Other groupings work too: try a rest inside the three, as in the second half.
+> [ e 022 0'p*2 022 0'p*2 022 0'p | e 0'p 022 0'p*2 022 0'p 355 133 ]x2 | [ e 022 0'p - 022 0'p - 022 0'p | e - 022 0'p - q 355 133 ]x2
+
+# Song 6: Black Harvest
+@ 120
+The finish of the first half of this course: fast, tight and dark. A muted build-up, a main riff with groups of three, a blues scale bridge and the main riff again.
+
+Make every accent jump out of the mutes. Work at 60% until the changes feel lazy, then raise the speed five percent at a time.
+> [ e 022'p*8 ]x2
+> [ e 022 0'p*2 .133 0'p*2 .022 0'p | e 022 0'p*2 355 0'p 355 244 133 ]x4
+> [ e 0 3 .0 .1 q .0 3'v | e 0 3 .0 .1 .2 .1 .0 3 ]x2
+> [ e 022 0'p*2 .133 0'p*2 .022 0'p | e 022 0'p*2 355 0'p 355 244 133 ]x2 | w 022
+
+== 7. Barre chords and strumming
+
+# Barre chords, E shape
+@ 72
+Take the open E chord but use your second, third and fourth fingers. Move it up one fret and lay your first finger across all six strings behind it. The finger replaces the nut, and you have F major: 1-3-3-2-1-1.
+
+Lift the second finger for F minor. The root is on the low E string, so fret 3 is G, fret 5 is A and fret 7 is B. The power chord you know is hiding in the bottom three strings.
+
+Roll the first finger slightly onto its bony side, and keep the elbow in. It gets easier within weeks.
+> h 133211 133111 | h 355433 355333 | h 577655 577555 | h 799877 799777 | q 577655 355433 133211 355433 | w 577655
+
+# Barre chords, A shape
+@ 72
+Do the same with open A. At fret 2 with the first finger across, it becomes B major: x-2-4-4-4-2. Many players lay the third finger over the three notes on the same fret.
+
+The minor version looks like the E shape moved over one string: x-2-4-4-3-2 for B minor. The root is on the A string: fret 3 is C and fret 5 is D.
+
+With both shapes, every chord has two homes. Choose the closest.
+> h .24442 .24432 | h .35553 .35543 | h .57775 .57765 | q 355433 .35553 .57775 .35553 | q 577555 .57765 h .79997 | w 577555
+
+# Strumming
+@ 84
+So far you picked mostly down. In strumming, the hand swings like a pendulum: down on the beat, up on the "and". It never stops, even when you miss the strings on purpose.
+
+For a held note or a rest, keep swinging and simply pass over the strings. That is how the rhythm stays steady.
+
+Start clean with loose strums, then add some gain.
+> [ e 022100*8 | e 320003*8 ]x2 | [ e 022000 022000 022000 022000 _ 022000 320003 320003 | q .02220 e - .02220 - .02220 .02220 .02220 ]x2
+
+# Strumming with clicks
+@ 100
+Fill the gaps in a strumming pattern with fret-hand clicks. The hand keeps swinging and the riff turns into a groove, which is the heart of much nineties rock.
+
+Squeeze for the chord, relax for the click. The fretting hand makes the rhythm.
+> [ e 577 577 xxx xxx 577 xxx xxx 577 | e xxx 577 xxx xxx .577 .577 .355 xxx ]x4
+
+# Harmonic clicks
+@ 92
+Touch the strings with only one finger and the click turns into a high squeal. Those are natural harmonics. They are strongest right above frets 5, 7 and 12.
+
+Touch exactly over the metal fret, not behind it, and lift the finger straight after picking. In a riff the exact pitch is not important. Use them as sparks between chords.
+> [ q .C'n .7'n h .5'n | e 022 022 ..7'n 022 q 355 ..C'n | e .022 .022 ...7'n .022 q .355 ...C'n | q 022 ..C'n h 022 ]x2
+
+# Riffs and progressions
+@ 96
+A riff is short, repeats, and sits on one home note. A progression moves slower and takes the harmony somewhere else. Metal uses both, often a riff for the verse and a progression for the chorus.
+
+You can also carry a riff through a progression: play it from E, then from A, then back. Small chords that only connect things do not count as movement.
+
+First you hear a riff, then a progression, then the riff moved from E to A.
+> [ e 022 0'p 355 0'p 022 0'p 133 0'p ]x2 | h 320003 ..0232 | h .02220 022000 | [ e 022 0'p 355 0'p 022 0'p 133 0'p ]x2 | [ e .022 .0'p .355 .0'p .022 .0'p .133 .0'p ]x2 | w 022
+
+# The form of a riff
+@ 100
+Give each bar a letter. AAAA repeats one bar four times. ABAB answers it. ABAC changes the second answer, and AAAB saves the surprise for the end.
+
+The same idea works at every size: bars make a riff, riffs make a verse, and sections make a song.
+
+Here is one riff in all four forms: AAAA, ABAB, ABAC and AAAB.
+> [ e 022 0'p*2 022 0'p 355 133 0'p ]x4 | [ e 022 0'p*2 022 0'p 355 133 0'p | e 022 0'p*2 .133 _ .022 355 133 ]x3 | e 022 0'p*2 022 0'p 355 133 0'p | q 577 355 h 022 | [ e 022 0'p*2 022 0'p 355 133 0'p ]x3 | e .133 .133 .022 .022 355 355 133 133
+
+# Song 7: Summer Static
+@ 132
+An upbeat strumming song. The verse is a one-bar riff in E with clicks, and the chorus is a fast progression: E minor, C, G and D.
+
+The verse riff has the form AAAB, and the whole song is verse, chorus, verse, chorus. Keep the strumming hand swinging from the first beat to the last.
+> [ [ e 022 022 xxx 022 xxx 355 133 xxx ]x3 | e .133 .133 xxx .133 xxx .022 355 xxx
+> [ q 022000 e 022000*2 q .32010 e .32010*2 | q 320003 e 320003*2 q ..0232 e ..0232*2 ]x2 ]x2 | w 022000
+
+== 8. Chords in a major key
+
+# Keys and home notes
+@ 80
+Almost every piece has a home note, called the tonic. Other notes pull away from it and want to return. In guitar music it is often E or A, because those are open strings.
+
+Songs built from the major scale are in a major key and sound bright. Songs built from the minor scale sound dark. This chapter is about major, the next about minor.
+
+Hear it yourself: stop before the last note of the second bar, and feel how much you want it. The second half ends at home in a dark way.
+> e 0 2 4 5 7 9 B C | e C B 9 7 5 4 2 0 | e 0 2 3 5 7 8 A C | e C A 8 7 5 3 2 0
+
+# The major scale and its thirds
+@ 76
+Walk up one string from E with steps of 2, 2, 1, 2, 2, 2 and 1 frets. That is the E major scale: E, F sharp, G sharp, A, B, C sharp, D sharp, E.
+
+Now add to each note the scale note two steps higher. This gap is a third. Four frets make a major third, three frets a minor one. Because the scale is uneven, you get both kinds: major, minor, minor, major, major, minor, minor.
+
+Play them as pairs on the D and G strings and watch the shape change.
+> q 0 2 4 5 | 7 9 B C | q ..21 ..42 ..64 ..76 | ..98 ..B9 ..DB ..ED | ..DB ..B9 ..98 ..76 | q ..64 ..42 h ..21
+
+# Building chords in a major key
+@ 72
+Stack one more third on top and each scale note grows into a full chord, a triad. The result is always the same order: major, minor, minor, major, major, minor, diminished.
+
+Roman numerals name them, big for major and small for minor: I, ii, iii, IV, V, vi, vii. If you remember that I, IV and V are major, the rest follows.
+
+Play the triads of E major up the neck, then the same chords as barre shapes.
+> q ..210 ..422 ..644 ..765 | ..987 ..B99 ..DBA ..EDC | h 022100 244222 | h 466444 577655 | h 799877 .46654 | h .57775 022100
+
+# Progressions in E major
+@ 88
+Three famous movements, all in E. I, IV, V is E, A, B. I, V, vi, IV is E, B, C sharp minor, A. The third turns the same chords into heavy power chords.
+
+With a power chord the third is missing, but the ear still fills it in from the key.
+
+Learn where IV and V lie from the root: same fret one string up is IV, and two frets higher on that string is V.
+> [ q 022100 e 022100*2 q .02220 e .02220*2 | q .24442 e .24442*2 q .02220 .02220 ]x2 | [ h 022100 .24442 | h .46654 .02220 ]x2 | e 022*8 | e .244*8 | e .466*8 | e .022*8
+
+# Moving a progression to another key
+@ 88
+Because numerals describe distances, you can move a whole progression by sliding the pattern. I, V, vi, IV in G is G, D, E minor, C. Two frets higher it is in A: A, E, F sharp minor, D.
+
+You do not need to work out each chord again. Find the new I and keep the distances. Changing key in the middle of a song is called modulation, and you do it here.
+
+A chord may also be played an octave lower without changing its number.
+> [ h 355433 .57775 | h .79987 .35553 ]x2 | [ h 577655 .79997 | h .9BBA9 .57775 ]x2 | h 577 .799 | h 244 .577 | w 577655
+
+# The flat seven chord
+@ 92
+The seventh chord of a major key is diminished and hardly anyone uses it. Rock lowers it by one fret and plays a major chord there: flat VII. In E that is D.
+
+I, flat VII, IV is E, D, A. It may be the most used trio in hard rock. The scale behind it, major with a lowered seventh, is called Mixolydian.
+
+The same three chords can mean different things. Find the home chord first, then name the others.
+> [ q 022100 022100 ..0232 .02220 | e 022100*2 - 022100 ..0232*2 .02220*2 ]x2 | [ h 355433 133211 | h .35553 355433 ]x2 | [ e 022 0'p*2 ..023 _ 0'p .022 .022 ]x4
+
+# Sus and add chords
+@ 80
+In a sus chord the third is replaced. Sus4 uses the fourth, which wants to fall. Sus2 uses the second, which wants to rise. Asus4 has fret 3 on the B string and Asus2 leaves it open.
+
+An add9 keeps the third and adds the second on top, an octave higher. E major add9 is 0-2-4-1-0-0 and E minor add9 is 0-2-4-0-0-0.
+
+They are the same chords as before with a little extra colour. Let them ring.
+> h .02230 .02220 | h .02200 .02220 | h ..0233 ..0232 | h ..0230 ..0232 | e 0 .2 ..4 ...1 ....0 ...1 ..4 .2 | e 0 .2 ..4 ...0 ....0 ...0 ..4 .2 | h 320203 .32030 | w .02200
+
+# Common tones and small melodies
+@ 80
+Keep one string ringing through all the chords and it ties them together. That is a common tone. Here the open B string stays while the bass changes.
+
+You can also hide a tiny melody inside the chords by moving between sus2, major and sus4. Play that melody again over another chord and the listener recognises it.
+> [ e 0 .2 ..4 ....0 ...1 ....0 ..4 ....0 | e .0 ..2 ....0 ...2 ....0 ...2 ..2 ....0 ]x2 | [ e .02220 .02230 .02220 .02200 q .02220 .02220 | e ..0232 ..0233 ..0232 ..0230 q ..0232 ..0232 ]x2
+
+# Slash chords and first inversions
+@ 84
+A slash names the bass note. G5/A means G5 with an A below it. It often appears when the bass holds one note while the chords move.
+
+If the bass note belongs to the chord, the chord is inverted. With the third at the bottom it is a first inversion: G/B is G with B in the bass. On guitar two notes are enough, like fret 2 on the A string with the open G string.
+
+Use them as stepping stones so the bass walks smoothly from chord to chord.
+> [ q .022 .0 .055 .022 | q .022 .0 .077 .055 ]x2 | [ q 3.0033 2.0 022 022 | q .355 .2.0 .022 .022 ]x2 | q .355 .6.4 022 022 | q .577 9.7 .022 4.2 | w 022
+
+# Second inversions
+@ 84
+Turn the chord once more and the fifth is at the bottom. C/G and D/A are the usual ones. With power chords it is easy: add the same fret one string lower. C5 on the A string at fret 3 becomes C5/G with fret 3 on the low E.
+
+It sounds wide and heavy. In root position, the normal order, the root is at the bottom again.
+> [ h 3355 5577 | q 3355 3355 5577 5577 ]x2 | [ q 320003 332010 e 320003 332010 _ 320003 | q .00232 .00232 h .02220 ]x2
+
+# Half time and sixteenth notes
+@ 112
+In half time the drums play as if the tempo were cut in half, while your notes stay the same. The groove suddenly feels huge.
+
+Written the other way round, your eighths become sixteenths: four even notes per beat, counted "1 e and a". Your hand does nothing new, only the counting changes.
+
+Play this first feeling four beats in a bar, then tapping your foot only on 1 and 3.
+> [ e 022 022 xxx 022 355 355 xxx 355 | e .355 .355 xxx .355 .244 .244 355 133 ]x4
+
+# Song 8: Open Sky
+@ 132
+A half-time ballad in D with I, flat VII and IV: D, C and G. The intro decorates the D chord with sus notes. The chorus hits hard with big power chords and inversions.
+
+Feel two slow beats per bar. Play the quiet parts really quietly, so the chorus has somewhere to go.
+> [ e ..0232 ..0232 ..0230 ..0232 ..0233 ..0232 ..0230 ..0232 | q .32030 e .32030*2 q 320003 e 320003*2 ]x4
+> [ e .0 ..2 ...2 ....0 ...2 ....0 ...2 ..2 | q .32030 e .32030*2 h .32030 ]x2
+> [ q .577 e .577*2 q .355 e .355 .2.0 | q 355 e 355*2 q 355 .355 ]x4 | w ..0232
+
+== 9. Minor keys and sixteenths
+
+# Building chords in a minor key
+@ 76
+E minor uses the notes E, F sharp, G, A, B, C and D. Compared with major, the third, sixth and seventh are one fret lower.
+
+Stack thirds again and the order becomes: i minor, ii diminished, flat III major, iv minor, v minor, flat VI major, flat VII major. Guitarists usually play the ii as a plain minor chord.
+
+It is the same family of chords as G major, starting from a different note. G major and E minor are relatives.
+> q 0 2 3 5 | 7 8 A C | q ..20 ..42 ..54 ..75 | ..97 ..A9 ..CB ..EC | q ..200 ..421 ..543 ..755 | ..977 ..A98 ..CBA ..ECC | h 022000 244222 | h 355433 577555 | h 799777 .35553 | h .57775 022000
+
+# Progressions in E minor
+@ 92
+Minor progressions are home ground for metal. Try i, flat III: E and G. Then i, flat VI, flat VII: E, C and D. Then i, flat VI, flat III, flat VII: E minor, C, G and D.
+
+The last part is a riff and not a progression. It touches many chords in one bar but never really leaves E.
+> [ e 022 0'p*3 355*4 | e 022 0'p*3 355 355 133 133 ]x2 | [ h 022 .355 | q .355 .577 h 022 ]x2 | [ q 022000 022000 .32010 .32010 | q 320003 320003 ..0232 ..0232 ]x2 | [ e 022 022 xxx .355 355 xxx .022 ..023 ]x2
+
+# Moving minor progressions and riffs
+@ 92
+Slide the minor pattern just like the major one. In G minor the chords sit around fret 3: G minor, E flat, B flat, F. In A minor they are A minor, F, C, G.
+
+Riffs move the same way. Open strings do not move with you, so replace them with fretted notes or a pedal that fits.
+> [ q 355333 355333 .68886 .68886 | q 688766 688766 133211 133211 ]x2 | [ q 577555 577555 133211 133211 | q .35553 .35553 355433 355433 ]x2 | [ e 355 3'p 688 3'p 355 3'p 577 688 ]x2 | [ e 577 5'p 8AA 5'p 577 5'p 799 8AA ]x2
+
+# Major V, IV and I in a minor key
+@ 84
+You may borrow chords from major. A major V, like B in E minor, pulls strongly back home because it contains D sharp, one fret below E. The scale behind it is harmonic minor.
+
+A major IV, like A in E minor, adds sudden light. That is the Dorian colour. Even the home chord itself can turn major for a moment.
+> [ q 022000 022000 .32010 .32010 | q .24442 .24442 h 022000 ]x2 | [ q 022000 022000 320003 320003 | q .02220 .02220 h 022000 ]x2 | [ q 022100 022100 320003 ..0232 ]x2
+
+# The flat five and flat two
+@ 92
+Two chords lie outside the key and sound wonderfully wrong. Flat V is three whole steps from home: B flat against E. It has been the sound of doom since the beginning of heavy metal.
+
+Flat II is one fret above home: F against E. It wants to fall back down. That is the Phrygian colour.
+
+Keys are not fences. Songs mix major, minor and these outsiders freely. Learn them apart first, then blend them.
+> [ q 022 022 h .133 | e 022 0'p*3 .133 .133 .022 355 ]x2 | [ e 022 0'p*2 133 0'p*2 022 0'p | e 022 0'p*2 133 _ 133 q 022 ]x2 | [ e 022 0'p .133 0'p 355 0'p 133 0'p ]x2 | w 022
+
+# Sixteenth notes, gallop and reverse gallop
+@ 76
+Four notes per beat, counted "1 e and a". Pick down, up, down, up, with a downstroke on every beat.
+
+Join two of the four into one longer note and you get two famous figures. The gallop is long, short, short. The reverse gallop is short, short, long.
+
+Keep the pick motion tiny, and rest the palm on the bridge.
+> [ s 0'p*4 0'p*4 0'p*4 0'p*4 ]x2 | [ e 022'p s 022'p*2 ]x4 | [ s 022'p*2 e 022'p ]x4 | [ e 022 s 0'p*2 e 355 s 0'p*2 e 577 s 0'p*2 e 355 s 0'p*2 ]x2 | [ s 0'p*2 e 022 s 0'p*2 e 355 s 0'p*2 e 133 q 022 ]x2
+
+# Dotted eighths and sixteenths
+@ 80
+Three sixteenths tied together make a dotted eighth. With one more sixteenth it fills the beat: long-short, "1 ... a". Turned round it is short-long, "1 e ...".
+
+If sixteenths confuse you, tap your foot twice as fast and read them as eighths. Once it works, go back to the slow foot.
+> [ e. .022 s .022 q .022 e. 133 s 133 q 133 | e. .355 s .355 q .355 e. 355 s 355 q 355 ]x2 | [ s .022 e. .022 q .022 s 355 e. 355 q 133 ]x2 | [ e. 022 s 022 e 022 355 e. 577 s 577 q 355 ]x2
+
+# Power chords on the D and G strings
+@ 84
+The open D5 shape can move too. Root on the D string, then two frets up on the G string and three on the B string. At fret 5 that is G5.
+
+With the root on the G string the fifth is three frets up on the B string, and the octave is at that same fret on the thin E. At fret 2 that is A5. Add the fifth below for more weight.
+
+Now every chord has four positions. These high ones cut through when another guitar plays low.
+> h ..023 ..245 | h ..356 ..578 | h ..79A ..578 | h ...255 ...477 | h ...588 ...7AA | [ q 355 .AC ..578 ...033 | q 577 .022 ..79A ...255 ]x2 | q ..2255 ..2255 h ..4477
+
+# Song 9: Paper Tigers
+@ 92
+A fast-strummed song in A minor. The chorus riff runs in sixteenths through A, G, F and C with clicks in between. The verse drops to almost nothing.
+
+The jump from quiet to loud is the whole trick. Keep the wrist loose: at this speed a tight arm gives up after a minute.
+> [ e 577 577 s 577 577 xxx 577 e 355 355 s 133 133 xxx 133 | e .355 .355 s .355 .355 xxx .355 e 355 355 s 355 355 xxx 355 ]x2
+> [ e .0 ..2 ...2 ....1 ...2 ....1 ...2 ..2 | e 1 ..3 ...2 ....1 ...2 ....1 ...2 ..3 ]x2
+> [ e 577 577 s 577 577 xxx 577 e 355 355 s 133 133 xxx 133 | e .355 .355 s .355 .355 xxx .355 e 355 355 s 355 355 xxx 355 ]x2
+> [ e 577 s 5'p*2 e 688 s 5'p*2 e 577 s 5'p*2 q .688 ]x4 | w 577
+
+== 10. Advanced rhythm
+
+# Offbeat sixteenth accents
+@ 76
+Between the beat and the "and" hide two more places: the "e" and the "a". Accents there are called offbeats, and they make a riff feel dangerous.
+
+Keep all sixteenths going as quiet mutes, and open your palm on the accent only. An eighth between two sixteenths, short-long-short, gives the same push with fewer notes.
+> [ s .022 .0'p*2 .022 .0'p*2 .022 .0'p .022 .0'p*3 .022 .0'p*3 ]x2 | [ s 022 0'p*2 355 0'p*2 355 0'p 022 0'p*2 133 q 022 ]x2 | [ s 0 e 0 s 0 s 0 e 0 s 0 q 022 355 ]x2
+
+# Groups of three in sixteenths
+@ 76
+Use the rotating pattern again, at double speed. Accent, mute, mute, over and over. The accent lands on the beat, the "a", the "and", the "e" and then the beat again.
+
+Five groups of three and one extra note fill a bar. Two groups of three and one of two make one of the tightest rhythms in metal. A group of six, with five notes and a rest, works as well.
+> [ s 022 0'p*2 022 0'p*2 022 0'p*2 022 0'p*2 022 0'p*2 0'p ]x2 | [ s 022 0'p*2 355 0'p*2 577 0'p .133 0'p*2 .022 0'p*2 355 0'p ]x2 | [ s 0'p*5 - 0'p*5 - q 022 ]x2
+
+# All downstrokes
+@ 84
+Pick fast notes with downstrokes only and the sound becomes heavier and more even. Thrash rhythm players build whole careers on it.
+
+Distance costs time. Let the pick travel only a hair past the string. Work from the wrist, stay loose, and stop for a minute if the forearm burns.
+
+Raise the speed only when the whole tab is clean.
+> [ e 022 0'p*3 355 0'p*3 | s 0'p*4 e 022 133 s 0'p*4 e 355 133 ]x2 | [ s 0'p*2 e 022 s 0'p*2 e 133 s 0'p*2 e 355 s 0'p*2 e 133 ]x4
+
+# Accent picking
+@ 84
+An upstroke hits the thin strings first, so the chord sounds brighter. Use that: play mutes with downstrokes and flick the accents upward.
+
+Here the accents come on the "and", several in a row. Mix downstrokes, alternating strokes and these flicks in any way that keeps the groove. There is no law about it.
+> [ e 0'p 022 0'p 022 0'p 355 0'p 133 | s 0'p*2 e 022 s 0'p*2 e 022 s 0'p*2 e 355 s 0'p*2 e 133 ]x3 | e 0'p 022 0'p 355 h 022
+
+# Barre chords, D shape
+@ 72
+The open D chord moves too. The root is on the D string. At fret 2 the full shape for E is x-x-2-4-5-4. It is a stretch, so most players use only the three thin strings. The minor version lowers the note on the thin E string.
+
+Over a ringing open D string the small shape makes a bright, folk-like riff: move it and let the open string stay.
+> h ..0232 ..0231 | h ..2454 ..2453 | h ..3565 ..3564 | [ e ..0232 ..0 ..0232 ..0232 ..0565 ..0 ..0232 ..0 | e ..0787 ..0 ..0787 ..0565 q ..0232 ..0232 ]x2
+
+# Barre chords, C and G shapes
+@ 72
+The C shape has its root on the A string with the notes stepping down toward the nut: D is x-5-4-2-3-2. Only the middle of it is comfortable, and that small piece next to an A shape is a classic rock move.
+
+The G shape, root on the low E, is a monster to hold. A is 5-4-2-2-2-5. Use a small piece of it alone: with the third in the bass it is a first inversion.
+> h .32010 .54232 | h .76454 .54232 | h 320003 542225 | h 764447 542225 | [ e ..222 ..222 - ..432 ..432 - ..222 ..222 | e ..777 ..777 - ..987 ..987 - ..777 ..777 ]x2 | w .02220
+
+# Connecting all five shapes
+@ 72
+You now know five shapes: E, D, C, A and G. Put them in that order along the neck and one chord covers the whole fretboard. Each shape begins where the last one ends.
+
+This is E major through all five, then A major the same way. Before you move, picture the next shape already lying there. Later this map will show you every scale as well.
+> h 022100 ..2454 | h .76454 .79997 | h CB999C CEEDCC | h .02220 542225 | h 577655 ..79A9 | h .CB9A9 .CEEEC | w .02220
+
+# Pinch harmonics
+@ 80
+The famous scream. Hold the pick so only its tip shows, and let the side of your thumb brush the string the instant after you pick. The normal note disappears and a high overtone jumps out.
+
+Different spots along the string give different screams. Hunt for them around the pickups, with plenty of gain. Add a wide vibrato.
+
+The common overtones all count in FretSage, so do not worry about which one you get.
+> [ q 3 3'a 5 5'a | h 3'a 3'v | e 022 0'p*3 q 3'a 5'a | e .022 .0'p*3 h .3'a ]x2
+
+# Seventh chords
+@ 80
+Stack one more third on a triad. With a flat seventh on a major chord you get the bluesy dominant seventh, written E7 or A7. On a minor chord it is a smooth minor seventh, like Em7. A major chord with a natural seventh, like Amaj7, sounds soft and dreamy.
+
+They are rare in heavy music, which is exactly why one of them at the end of a riff is noticed.
+> h 020100 353433 | h .02020 .35353 | h ..0212 ..0212 | h 020000 .02010 | h .02120 .02120 | [ e 0 0 3 0 .0 .1 .2 .0 | e 0 0 3 0 q 020100 - ]x2
+
+# Ninth chords
+@ 84
+Go one third further for the ninth. C9 is x-3-2-3-3 and moves anywhere. It is the funk chord: short, dry strums with clicks in between.
+
+Raise the ninth by one fret and it becomes 7 sharp 9, at once major and minor. E7 sharp 9 is x-7-6-7-8. It snarls, and psychedelic rock made it famous.
+> h .3233 .5455 | h .7677 .7678 | [ e .7 .9'h .0 .0 s .7678 xxxxx .7678 - q .7678 | e .7 .9'h .0 .0 s .5455 xxxxx .5455 - q .5455 ]x3
+
+# Five beats in a bar
+@ 100 5
+Not every bar has four beats. In 5/4 there is one more, and the riff seems to take an extra breath. Count "1 2 3 4 5", or feel it as three plus two.
+
+The count-in has five clicks, and the loud click marks the first beat of each bar.
+> [ e 244 2'p*2 577 _ 2'p .244 .244 .355 .355 | q 244 244 577 e .244 .244 q .022 ]x3 | h 244 h. 022
+
+# Six beats in a bar
+@ 108 6
+A 6/4 bar is a four-beat bar with two more beats. The drums can play straight through, and only the length of the phrase feels strange.
+
+Listen for the point where the riff starts again. Count to six until you no longer need to.
+> [ e 022 0'p*3 355 577 0'p 133 355 0'p 022 _ | e 022 0'p*3 355 577 0'p .133 .022 0'p 355 133 ]x3 | h 022 355 022
+
+# Seven beats in a bar
+@ 112 7
+7/4 sounds like two ordinary bars with the last beat stolen. Feel it as four plus three.
+
+The trick is to not wait. The new bar comes one beat sooner than your body expects, so know the first note by heart.
+> [ e 0'p 0'p 3 0'p .0 0'p 3 0'p 0'p 0'p 3 0'p .2 .0 ]x3 | e 0'p 0'p 3 0'p .0 0'p 3 0'p q 355 133 022
+
+# Seven eighths in a bar
+@ 88 3.5
+7/8 is a 4/4 bar with half a beat missing. Count quick eighths up to seven, grouped two, two and three. For this time the click sounds on every eighth.
+
+It should feel like stumbling forward without ever falling. Accent the first note of each group until the pattern is in your body.
+> [ e .022 .022 .355 .355 .244 .244 .244 | e 022 0'p 355 0'p .133 .133 .133 ]x4 | [ s 0'p*2 0'p*2 3 0'p .0 0'p .1 .0 3 0'p e 022 ]x4
+
+# Song 10: Rubber Hammer
+@ 84
+Funk metal. The main riff is full of sixteenth offbeats and bends. The bridge runs in groups of three, and ninth chords answer before the riff returns.
+
+Think like a drummer. The clicks matter as much as the notes, and the silence matters more than both.
+> [ s 2 2 - 2 e .0 s .2 - 2 2 - 2 e .0'b .0 | s 2 2 - 2 e .0 s .2 - s .244 xxx .244 - e .355 .244 ]x4
+> [ s 244 2'p*2 244 2'p*2 244 2'p 577 5'p*2 577 5'p*2 355 133 ]x2
+> [ s .9899 xxxxx .9899 - e .9899 .9899 s .9 .9 - .9 q .7677 ]x2
+> [ s 2 2 - 2 e .0 s .2 - 2 2 - 2 e .0'b .0 | s 2 2 - 2 e .0 s .2 - s .244 xxx .244 - e .355 .244 ]x2 | w 244
+
+== 11. New intervals, triplets and tunings
+
+# Every two-note shape
+@ 80
+Line up all the diads over A and you hear a small story. Seconds scrape. Thirds sing. Fourths and fifths are solid. The flat fifth threatens. Sixths are sweet and sevenths ache. The octave is the root again.
+
+The low note stays at fret 5 of the thick string while the upper note climbs one fret at a time, from the minor second to the octave. For octaves, mute the string in between with the tip of your first finger.
+
+Two notes one fret apart can sound like a mistake or like a great riff. It depends on how sure you are.
+> q 51 52 53 54 | 55 56 57 58 | 59 5.5 5.6 5.7 | [ e 57 5'p 56 5'p 57 5'p 59 58 | e 57 5'p 56 5'p 5.7 5.7 53 53 ]x2 | w 5.7
+
+# Triplets
+@ 84
+Three even notes in the time of two. Say "1 trip let, 2 trip let". Every note has the same length, so do not rush the first two.
+
+Start each group with a downstroke if you pick only down. With alternate picking the first stroke flips from group to group, and that is fine.
+
+Then switch between straight eighths and triplets without the beat moving. That is the real test.
+> t 0'p*12 | [ t 0'p*3 3 0'p*2 .0 0'p*2 3 0'p*2 ]x2 | [ e 022 0'p 022 0'p t 0'p*3 .0 .1 .0 | e 022 0'p 022 0'p t .2 .0 3 q 022 ]x2
+
+# Sixteenth triplets
+@ 72
+Squeeze three notes into half a beat. Alternate picking is a must here: down, up, down, then go on.
+
+They are short bursts and not a marathon. Play the note before the burst relaxed, and let the wrist rebound.
+> [ e 0'p y 0'p*3 e 0'p y 0'p*3 e 0'p y 0'p*3 q 022 ]x2 | [ e 0'p*2 0'p y 0'p*3 e 0'p 355 q 022 ]x2
+
+# Twelve-eight time
+@ 92
+When a whole song moves in triplets, it is written in 12/8: four beats, each split in three. It rolls like a heavy wheel. It is marching music for giants.
+
+Each big beat is now a dotted quarter. Rock back and forth with the four beats and let the small notes roll by themselves.
+> [ t 022 0'p*2 022 0'p*2 355 0'p*2 133 0'p*2 | t 022 0'p*2 022 0'p*2 q .133 .022 ]x2 | [ t .022 .0'p*2 .022 .0'p*2 .355 .0'p*2 .244 .0'p*2 | q .022 .022 t .355*3 .244*3 ]x2
+
+# The shuffle
+@ 100
+Leave out the middle note of every triplet: long-short, long-short. That is a shuffle, the swagger of blues and of many heavy songs.
+
+Often it is written as plain eighths with a note saying to swing them. Let the second note fall late, just before the next beat.
+> [ T .02 t .02 T .04 t .04 T .05 t .05 T .04 t .04 ]x4 | [ T 022 t 0'p T 355 t 0'p T .022 t .133 T .022 t 355 | T 022 t 0'p T 355 t 0'p t .0 3 0 q 022 ]x2
+
+# Quarter-note triplets
+@ 84
+Three even notes over two beats. They feel slow and sticky, as if the riff got stuck in tar.
+
+Build them from what you know: play ordinary triplets and accent every second note. Then leave the quiet ones out but keep hearing them.
+> [ t 3 0'p 3 0'p 3 0'p q 022 022 | T 3 3 3 q 022 022 ]x2 | [ e 022 0'p*3 T 355 577 355 | T .133 .022 355 h 022 ]x2
+
+# Dropped D tuning
+@ 92 dropd
+Lower only the thickest string from E to D. Play the open D string together with it and turn the peg down until they sound the same, one octave apart. The Tuner screen expects standard tuning, so use your ear here.
+
+Now a power chord is one finger flat across three strings. Open is D5, fret 2 is E5, 3 is F5 and 5 is G5. Everything on the low string sits two frets higher than before.
+
+Riffs get faster, lower and meaner. Tune back up when you are done.
+> [ e 000 0'p*3 333 0'p 555 0'p | e 000 0'p*2 333 _ 555 333 222 ]x2 | [ e 0 0 3 0 5 3 q 0'v ]x2 | [ e 000 000 333 333 555 333 666 555 ]x2 | w 000
+
+# Other tunings
+@ 88 eflat
+Many bands tune every string down one fret, to E flat. The sound is a little darker, the strings are softer and the singer is happier. Shapes and names stay the same: everyone still says E.
+
+Go further if you like. One whole step down is D tuning, and three frets is C sharp. From any of these you can drop the lowest string two more frets, as in dropped D. Thicker strings keep the low notes firm. Open tunings like D-G-D-G-B-D sound a full chord with no fingers at all.
+
+This tab expects every string one fret lower: E flat, A flat, D flat, G flat, B flat, E flat. To stay in standard tuning, just press Listen and enjoy it.
+> [ e 022 0'p*2 355 0'p*2 .133 .022 | e 022 0'p*2 355 q 133 022 ]x2 | [ h 022000 .32010 | h 320003 ..0232 ]x2 | w 022
+
+# Song 11: Wolf Waltz
+@ 92 dropd
+Dropped D and a rolling 12/8 beat. It opens with quiet arpeggios, then the whole weight arrives in triplets. Listen for the flat five.
+
+Tune your low string to D first. Let the arpeggios ring, then dig in. At the end the quiet part returns, like waking from a bad dream.
+> [ t ..0 ...2 ....3 .....1 ....3 ...2 ..0 ...2 ....3 .....1 ....3 ...2 | t .1 ..3 ...3 ....3 ...3 ..3 .0 ..2 ...2 ....2 ...2 ..2 ]x2
+> [ t 000 0'p*2 000 0'p*2 333 0'p*2 555 0'p*2 | t 000 0'p*2 000 0'p*2 q 666 555 ]x4
+> [ T 000 t 000 T 333 t 333 T 666 t 555 q 333 ]x4
+> t ..0 ...2 ....3 .....1 ....3 ...2 ..0 ...2 ....3 .....1 ....3 ...2 | w ..0231
+
+== 12. The big one
+
+# How to learn a long song
+@ 92
+The last song uses nearly everything, so first learn how to learn it. Cut it into sections and give them letters. Master one section, then the jump into the next one, and only then play them in a row.
+
+Look for old friends in each section: a pedal, a gallop, a group of three, a minor progression. A long song is mostly things you already know.
+
+These are its hardest moments on their own: the gallop, the offbeat accents, the triplet switch and the final run. Stop at once if your hand hurts, loosen the grip and come back later.
+> [ e 244 s 2'p*2 e 577 s 2'p*2 e .022 s 2'p*2 e .244 s 2'p*2 ]x2 | [ s 244 2'p*2 244 2'p*2 355 2'p 244 2'p*2 133 q 244 ]x2 | [ e 244 2'p 244 2'p t 2'p*3 .0 .2 .0 ]x2 | [ s 2'p*4 2'p*4 5'p*4 4'p*4 ]x2
+
+# Song 12: Towers of Ash
+@ 108
+A full instrumental in F sharp minor. A: a rolling triplet intro. B: the galloping verse. C: a wide chorus with flat VI, flat VII and i. D: a quiet interlude of arpeggios. E: hammering offbeat accents. F: the finale, which runs through the changes and lands on one last chord.
+
+Play the sections apart at 60%. When they feel safe, connect them. When you can play this from start to end, you are a metal rhythm guitarist.
+> [ t 244 2'p*2 244 2'p*2 577 2'p*2 .244 2'p*2 | t 244 2'p*2 244 2'p*2 q .244 .022 ]x2
+> [ e 244 s 2'p*2 e 2'p s 2'p*2 e 577 s 2'p*2 e 2'p s 2'p*2 | e 244 s 2'p*2 e 2'p s 2'p*2 e .022 .244 q 244 ]x4
+> [ h .577 .799 | h 244 244 | h .577 .799 | q 244 244 577 .244 ]x2
+> [ e 2 ..4 ...2 ....2 .....2 ....2 ...2 ..4 | e .5 ..4 ...2 ....3 .....2 ....3 ...2 ..4 ]x2
+> [ s 244 2'p*2 244 2'p*2 355 2'p 244 2'p*2 133 q 244 ]x4
+> [ s 2'p*8 5'p*8 | s .5'p*8 .4'p*8 ]x2 | h .577 .466 | h .244 .022 | w 244222
+
+== Keep it
+
+# Notes on the whole fretboard
+@ 76
+You know the two thick strings. The others follow. The D string starts at D: 2 is E, 3 F, 5 G, 7 A, 9 B, 10 C. The G string starts at G: 2 is A, 4 B, 5 C, 7 D, 9 E, 10 F. On the B string 1 is C, 3 D, 5 E, 6 F, 8 G, 10 A. The thin E string is the same as the thick one.
+
+At fret 12 everything starts again, one octave higher. A shortcut: the octave of any note on the thick string is two strings over and two frets up.
+
+This tab finds every E, then every A, then every G. Say the name each time.
+> q 0 .7 ..2 ...9 | q ....5 .....0 C .....C | q 5 .0 ..7 ...2 | q ....A .....5 .0 .C | q 3 .A ..5 ...0 | q ....8 .....3 h 3
+
+# Signs you will see in tabs
+@ 80
+Every tab uses small marks. H is a hammer-on, P a pull-off, and a line between notes is a slide. A bend is an arrow with the number of steps. A wavy line is vibrato. An x is a click. PM means palm mute. Harmonics are often drawn in diamonds, and pinch harmonics carry the letters PH or A.H.
+
+You will also meet a few that lead guitarists use: tapping with the picking hand (T), dives with the vibrato bar, rakes across muted strings, and the pick scrape, where you drag the edge of the pick down the thick strings.
+
+Here they are one after another. Read the mark before you play the note.
+> e 0 3'h 0'o 0 q 3 5's | h 5'b 3'v | e 0'p*4 xxx xxx q 022 | q ..C'n ..7'n h 3'a | e .0 .3'h .0'o .0 q .3 .5's | h .5'v 022
+
+# Words musicians use
+@ 88
+A riff is a short repeated idea. A lick is a small lead phrase. Harmony is notes sounding together, and an interval is the distance between two of them. A half step is one fret, a whole step two.
+
+A scale is a set of notes from a root up to its octave. Major and minor scales are diatonic. Moving by single frets is chromatic. A mode starts a scale from another of its notes. Relative keys share all their notes, parallel keys share the root.
+
+Tonic is home. Syncopation is an accent off the beat. Form is the order of the parts. To modulate is to change key.
+
+Play a chromatic line, a scale, an interval and a riff, and name each one.
+> e 0 1 2 3 4 .0 .1 .2 | e 0 2 3 .0 .2 .3 ..0 ..2 | h 57 5.7 | [ e 022 0'p 355 0'p .133 .022 q 355 ]x2
+
+# Write your own riff
+@ 96
+There are no bad riffs, only unfinished ones. Take a rhythm from any lesson. Choose two or three notes of the blues scale. Repeat it, then change the last bar.
+
+Stuck? Play an old riff backwards, move it to another string, shift it by half a beat, or add a rest. Record it on your phone right away, because you will forget it by tomorrow.
+
+This riff has a steady first bar, and its answer changes every time. Play it, then replace the answers with your own.
+> e 022 0'p*2 022 0'p*2 022 0'p | e 355 355 - 133 q 022 - | e 022 0'p*2 022 0'p*2 022 0'p | e .0 .1 .0 3 q 0 - | e 022 0'p*2 022 0'p*2 022 0'p | e .133 .133 - .022 q 355 133 | e 022 0'p*2 022 0'p*2 022 0'p | w 022

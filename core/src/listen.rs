@@ -22,11 +22,7 @@ pub fn detect_pitch(samples: &[f32], sample_rate: f64) -> Option<f64> {
     let mut sum = 0.0f64;
     let mut diff = vec![1.0f64; max_lag + 1];
     for lag in 1..=max_lag {
-        let d: f32 = samples[..WINDOW]
-            .iter()
-            .zip(&samples[lag..lag + WINDOW])
-            .map(|(a, b)| (a - b) * (a - b))
-            .sum();
+        let d = difference(&samples[..WINDOW], &samples[lag..lag + WINDOW]);
         sum += d as f64;
         diff[lag] = if sum > 0.0 { d as f64 * lag as f64 / sum } else { 1.0 };
     }
@@ -41,6 +37,17 @@ pub fn detect_pitch(samples: &[f32], sample_rate: f64) -> Option<f64> {
     Some(sample_rate / (lag as f64 + shift))
 }
 
+/// Sum of squared differences. Adding in eight lanes lets the processor do eight at a time.
+fn difference(a: &[f32], b: &[f32]) -> f32 {
+    let mut lanes = [0.0f32; 8];
+    for (a, b) in a.as_chunks::<8>().0.iter().zip(b.as_chunks::<8>().0) {
+        for i in 0..8 {
+            lanes[i] += (a[i] - b[i]) * (a[i] - b[i]);
+        }
+    }
+    lanes.iter().sum()
+}
+
 fn rms(samples: &[f32]) -> f32 {
     (samples.iter().map(|s| s * s).sum::<f32>() / samples.len().max(1) as f32).sqrt()
 }
@@ -49,7 +56,40 @@ fn rms(samples: &[f32]) -> f32 {
 pub struct Heard {
     /// Seconds since listening started, at the moment the string was picked.
     pub time: f64,
-    pub midi: u8,
+    /// The note, if the sound had one clear pitch.
+    pub midi: Option<u8>,
+    /// For every pick, a second report follows once the sound has settled: how strong
+    /// each of the twelve note names is in it, C first. They add up to 1.
+    pub mix: Option<[f32; 12]>,
+}
+
+impl Heard {
+    pub fn note(time: f64, midi: u8) -> Self {
+        Self { time, midi: Some(midi), mix: None }
+    }
+}
+
+/// After a pick, skip its noise, then listen this long to name the notes of a chord.
+const MIX_SKIP: f64 = 0.01;
+const MIX_SECONDS: f64 = 0.09;
+
+/// How strong each note name is. Looks at the overtones from E4 up, because low notes
+/// are too close together to tell apart in such a short time.
+fn note_mix(samples: &[f32], sample_rate: f64) -> [f32; 12] {
+    let mut mix = [0.0f32; 12];
+    let count = samples.len() as f64;
+    for midi in 64..=88u8 {
+        let step = std::f64::consts::TAU * crate::tuner::midi_to_hz(midi as f64) / sample_rate;
+        let turn = 2.0 * step.cos();
+        let (mut a, mut b) = (0.0f64, 0.0f64);
+        for (i, s) in samples.iter().enumerate() {
+            let window = 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / count).cos();
+            (a, b) = (*s as f64 * window + turn * a - b, a);
+        }
+        mix[midi as usize % 12] += (a * a + b * b - turn * a * b).max(0.0).sqrt() as f32;
+    }
+    let total = mix.iter().sum::<f32>().max(1e-9);
+    mix.map(|m| m / total)
 }
 
 /// Reports each newly picked note once, however long it rings.
@@ -63,6 +103,10 @@ pub struct Listener {
     pub loudness: f32,
     /// Time of a pick whose pitch is not known yet.
     pending: Option<f64>,
+    /// Time of a pick whose mix of notes is not reported yet.
+    strum: Option<f64>,
+    /// The newest sound, long enough for `note_mix`.
+    recent: Vec<f32>,
     last_pitch: Option<u8>,
     sounding: Option<u8>,
     /// Live pitch, for the tuner.
@@ -78,6 +122,8 @@ impl Listener {
             frame: WINDOW + (sample_rate / LOWEST_HZ) as usize + 2,
             loudness: 0.0,
             pending: None,
+            strum: None,
+            recent: Vec::new(),
             last_pitch: None,
             sounding: None,
             pitch_hz: None,
@@ -91,11 +137,22 @@ impl Listener {
         while self.buffer.len() - start >= self.frame {
             let end = start + self.frame;
             heard.extend(self.step(start, end));
+            heard.extend(self.strum(end));
             start += HOP;
         }
         self.buffer.drain(..start);
         self.consumed += start as u64;
         heard
+    }
+
+    fn strum(&mut self, end: usize) -> Option<Heard> {
+        let length = (MIX_SECONDS * self.sample_rate) as usize;
+        self.recent.extend_from_slice(&self.buffer[end - HOP..end]);
+        self.recent.drain(..self.recent.len().saturating_sub(length));
+        let now = (self.consumed + end as u64) as f64 / self.sample_rate;
+        let time = self.strum.filter(|t| now - t >= MIX_SKIP + MIX_SECONDS)?;
+        self.strum = None;
+        Some(Heard { time, midi: None, mix: Some(note_mix(&self.recent, self.sample_rate)) })
     }
 
     fn step(&mut self, start: usize, end: usize) -> Option<Heard> {
@@ -106,10 +163,15 @@ impl Listener {
         if picked && self.pending.is_none() {
             self.pending = Some(hop_time);
         }
+        // A pick takes a few steps to reach full loudness; its first one is the start.
+        if picked && self.strum.is_none() {
+            self.strum = Some(hop_time);
+        }
         if newest < GATE {
             self.sounding = None;
             self.last_pitch = None;
             self.pending = None;
+            self.strum = None;
             self.pitch_hz = None;
             return None;
         }
@@ -131,7 +193,7 @@ impl Listener {
         self.sounding = Some(midi);
         // A hammer-on has no pick, so its time is when the new pitch took over.
         let time = self.pending.take().unwrap_or(hop_time - self.frame as f64 / self.sample_rate / 2.0);
-        Some(Heard { time, midi })
+        Some(Heard::note(time, midi))
     }
 }
 
@@ -184,7 +246,9 @@ mod tests {
         let mut listener = Listener::new(SR);
         // Uneven chunks, as a real sound card delivers them.
         let heard: Vec<Heard> = sound.chunks(441).flat_map(|c| listener.push(c)).collect();
-        assert_eq!(heard.iter().map(|h| h.midi).collect::<Vec<_>>(), played);
+        assert_eq!(heard.iter().filter(|h| h.mix.is_some()).count(), played.len());
+        let heard: Vec<Heard> = heard.into_iter().filter(|h| h.midi.is_some()).collect();
+        assert_eq!(heard.iter().filter_map(|h| h.midi).collect::<Vec<_>>(), played);
         for (i, h) in heard.iter().enumerate() {
             let expected = 0.5 + i as f64 * 0.5;
             assert!((h.time - expected).abs() < 0.025, "pick {i} at {} not {expected}", h.time);

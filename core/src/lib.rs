@@ -3,6 +3,7 @@
 pub mod difficulty;
 pub mod exercises;
 pub mod game;
+pub mod lessons;
 pub mod listen;
 pub mod metronome;
 pub mod progress;

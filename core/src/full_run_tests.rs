@@ -69,3 +69,27 @@ fn the_metronome_is_not_mistaken_for_a_guitar() {
     let heard: Vec<Heard> = Listener::new(SR).push(&clicks);
     assert!(heard.is_empty(), "{heard:?}");
 }
+
+/// Not every full chord has a clear pitch, so this only guards against lessons that
+/// nobody could finish.
+#[test]
+fn every_lesson_can_be_finished_by_playing_it() {
+    let lessons = crate::lessons::all();
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get().div_ceil(2));
+    let weak: Vec<String> = std::thread::scope(|s| {
+        let workers: Vec<_> = (0..threads)
+            .map(|t| {
+                let mine = lessons.iter().skip(t).step_by(threads);
+                s.spawn(move || {
+                    mine.filter_map(|l| {
+                        let game = listen_and_score(&l.tab, &synth::render(&l.tab, SR));
+                        (game.stars() < 2).then(|| format!("{}: {:?}", l.tab.title, game.stats()))
+                    })
+                    .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
+    });
+    assert!(weak.is_empty(), "{}", weak.join("\n"));
+}

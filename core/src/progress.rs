@@ -1,13 +1,15 @@
 //! What the player has unlocked, stored as a small readable text file.
 
 use crate::difficulty::Level;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Progress {
     /// Highest open level per song title. Songs not listed have only Easy open.
     unlocked: BTreeMap<String, Level>,
     best: BTreeMap<(String, Level), u32>,
+    /// Titles of finished lessons.
+    pub lessons: BTreeSet<String>,
     /// Fixes slow sound hardware: how late notes arrive, in milliseconds.
     pub delay_ms: f64,
 }
@@ -45,6 +47,9 @@ impl Progress {
         for ((title, level), score) in &self.best {
             text += &format!("best\t{}\t{score}\t{title}\n", level.name());
         }
+        for title in &self.lessons {
+            text += &format!("lesson\t{title}\n");
+        }
         text
     }
 
@@ -68,6 +73,9 @@ impl Progress {
                     if let (Some(l), Ok(score)) = (level(l), score.parse()) {
                         p.best.insert((title.to_string(), l), score);
                     }
+                }
+                ["lesson", title] => {
+                    p.lessons.insert(title.to_string());
                 }
                 _ => {}
             }
@@ -96,6 +104,7 @@ mod tests {
         p.unlock_after("Riff", Level::Easy);
         assert!(p.record("Riff", Level::Easy, 900));
         assert!(!p.record("Riff", Level::Easy, 800));
+        p.lessons.insert("Power chords".into());
         assert_eq!(Progress::from_text(&p.to_text()), p);
         assert_eq!(Progress::from_text("junk\nopen\tHuge\tx\ndelay\tNaN"), Progress::default());
     }

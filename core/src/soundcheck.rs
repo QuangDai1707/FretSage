@@ -249,7 +249,7 @@ mod tests {
 
     fn feed(check: &mut SoundCheck, listener: &mut Listener, sound: &[f32]) {
         for chunk in sound.chunks(800) {
-            let heard: Vec<u8> = listener.push(chunk).iter().map(|h| h.midi).collect();
+            let heard: Vec<u8> = listener.push(chunk).iter().filter_map(|h| h.midi).collect();
             check.update(chunk.len() as f64 / SR, listener.loudness, listener.pitch_hz, &heard);
         }
     }

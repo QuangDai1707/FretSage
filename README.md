@@ -54,6 +54,8 @@ git config core.hooksPath .githooks
 
 ## What works
 
+- A metal rhythm guitar course: 106 lessons and songs in 14 chapters, from the first power
+  chord to a full instrumental. Two stars with a guitar ticks a lesson off
 - Three exercises, each at Easy, Medium and Original
 - Listen (hear the tab), Practice (hears your guitar and scores it) and tempo from 50% to 120%
 - Results after each run: perfect, good, too early, too late, wrong and missed notes
@@ -64,11 +66,14 @@ git config core.hooksPath .githooks
 
 ## Known limits
 
-- For chords, any one correct note counts as a hit. Power chords are recognised; full
-  chords are not checked note by note, and some may not be heard at all.
+- Chords are compared as a whole, not note by note. One correct note can already count as a
+  hit, and a chord that shares most of its notes with the right one may pass.
+- Muted clicks (x in the tab) are not scored, because they have no pitch.
+- The tuner only knows standard tuning. The lessons in dropped D and E flat explain how to
+  tune by ear.
 - A note played in the wrong octave counts as correct.
 - The APK is signed with a debug key. Publishing needs a private release key.
 
 ## Next ideas
 
-Loop trainer, mistake heatmap, lessons path, song to tab with an editor.
+Loop trainer, mistake heatmap, song to tab with an editor.

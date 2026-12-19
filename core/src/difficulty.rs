@@ -51,7 +51,7 @@ pub fn adapt(tab: &Tab, level: Level) -> Tab {
         .map(|s| {
             // Keep the lowest strings: that is where the root of most chords is.
             let mut notes = s.to_vec();
-            notes.sort_by_key(|n| n.midi());
+            notes.sort_by_key(|n| std::cmp::Reverse(n.string));
             notes.truncate(max_chord);
             notes
         })
@@ -60,7 +60,8 @@ pub fn adapt(tab: &Tab, level: Level) -> Tab {
     if kept.is_empty() {
         kept = tab.strums().into_iter().map(|s| s.to_vec()).collect();
     }
-    Tab::new(&tab.title, tab.bpm * tempo, kept.into_iter().flatten().collect())
+    let notes = kept.into_iter().flatten().collect();
+    Tab { bar: tab.bar, tuning: tab.tuning, ..Tab::new(&tab.title, tab.bpm * tempo, notes) }
 }
 
 fn on_grid(beat: f64, step: f64) -> bool {

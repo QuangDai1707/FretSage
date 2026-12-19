@@ -1,6 +1,6 @@
 //! A simple plucked-string sound, so learners can hear a tab before playing it.
 
-use crate::tab::Tab;
+use crate::tab::{Note, Tab, Technique};
 use crate::tuner::midi_to_hz;
 
 /// Renders the whole tab as mono sound. Sample 0 is beat 0.
@@ -18,12 +18,58 @@ pub fn render(tab: &Tab, sample_rate: f64) -> Vec<f32> {
         let end = (note.beat + note.length).min(next) * per_beat;
         let length = (end as usize).saturating_sub(start);
         let fade = (sample_rate * 0.01) as usize;
-        for (k, s) in pluck(midi_to_hz(note.midi() as f64), length, sample_rate).enumerate() {
+        // A slide starts at the pitch of the note before it on that string.
+        let from = tab.notes[..i].iter().rev().find(|n| n.string == note.string && n.beat < note.beat);
+        let glide = match (note.technique, from) {
+            (Technique::Slide, Some(n)) => n.fret as f64 - note.fret as f64,
+            _ => 0.0,
+        };
+        for (k, s) in voice(tab, note, glide, length, sample_rate).into_iter().enumerate() {
             let release = ((length - k) as f32 / fade as f32).min(1.0);
             out[start + k] += s * release * 0.3;
         }
     }
+    // Big chords add up. Turn everything down together so that nothing is cut off.
+    let peak = out.iter().fold(0.0f32, |a, s| a.max(s.abs()));
+    if peak > 0.95 {
+        out.iter_mut().for_each(|s| *s *= 0.95 / peak);
+    }
     out
+}
+
+/// One note, with its technique.
+fn voice(tab: &Tab, note: &Note, glide: f64, length: usize, sample_rate: f64) -> Vec<f32> {
+    let hz = midi_to_hz(tab.midi(note) as f64);
+    // How many frets too high the string is, after `t` seconds.
+    let pitch = |t: f64| match note.technique {
+        Technique::Bend => ((t - 0.08) / 0.15).clamp(0.0, 1.0),
+        Technique::Vibrato => 0.35 * (1.0 - (t * 5.5 * std::f64::consts::TAU).cos()) / 2.0,
+        Technique::Slide => glide * (1.0 - t / 0.06).max(0.0),
+        _ => 0.0,
+    };
+    let sound: Vec<f32> = match note.technique {
+        Technique::Bend | Technique::Vibrato | Technique::Slide => {
+            let source: Vec<f32> = pluck(hz, length * 2 + 2, sample_rate).collect();
+            let mut at = 0.0f64;
+            (0..length)
+                .map(|k| {
+                    let i = (at as usize).min(source.len() - 2);
+                    let part = (at - i as f64).min(1.0) as f32;
+                    at += 2f64.powf(pitch(k as f64 / sample_rate) / 12.0);
+                    source[i] * (1.0 - part) + source[i + 1] * part
+                })
+                .collect()
+        }
+        _ => pluck(hz, length, sample_rate).collect(),
+    };
+    let (volume, fade) = match note.technique {
+        Technique::PalmMute => (1.2, 7.0),
+        Technique::Dead => (1.0, 120.0),
+        Technique::Hammer | Technique::PullOff => (0.7, 0.0),
+        _ => (1.0, 0.0),
+    };
+    let shape = |(k, s): (usize, f32)| s * volume * (-(k as f64 / sample_rate) * fade).exp() as f32;
+    sound.into_iter().enumerate().map(shape).collect()
 }
 
 /// Karplus-Strong: a burst of noise going round a loop as long as one wave.

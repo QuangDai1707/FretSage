@@ -17,6 +17,13 @@ impl Metronome {
         Self { sample_rate, bpm, beats_per_bar, phase: 0.0, beat: 0, started: false, seed: 0x9E37_79B9 }
     }
 
+    /// For a tab with `bar` beats in a bar. Bars like 7/8 hold half a beat, so they
+    /// click twice as often to keep the loud click on the first beat.
+    pub fn for_bar(sample_rate: f64, bpm: f64, bar: f64) -> Self {
+        let clicks = if bar.fract() == 0.0 { 1.0 } else { 2.0 };
+        Self::new(sample_rate, bpm * clicks, ((bar * clicks).round() as u32).max(1))
+    }
+
     /// The next sample of click sound. The first beat of each bar is louder.
     ///
     /// Clicks are noise rather than beeps, because a beep coming back through the
@@ -46,6 +53,15 @@ impl Metronome {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn seven_eight_is_loud_every_seventh_click() {
+        // 120 bpm: a half beat is 12 000 samples, and a 3.5 beat bar is 84 000.
+        let mut m = Metronome::for_bar(48_000.0, 120.0, 3.5);
+        let sound: Vec<f32> = (0..100_000).map(|_| m.next_sample()).collect();
+        let peak = |at: usize| sound[at..at + 200].iter().fold(0.0f32, |a, s| a.max(s.abs()));
+        assert!(peak(84_000) > 0.4 && peak(12_000) < 0.35 && peak(72_000) < 0.35);
+    }
 
     #[test]
     fn clicks_land_exactly_on_the_beat() {

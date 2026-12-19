@@ -12,7 +12,6 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-pub const COUNT_IN_BEATS: f64 = 4.0;
 
 /// True while a phone has the app in the background. The screen code does not run then,
 /// so the sound threads watch this themselves.
@@ -34,6 +33,8 @@ pub fn take_interrupted() -> bool {
 
 struct Play {
     bpm: f64,
+    /// Beats in a bar. One bar is counted in.
+    bar: f64,
     click: bool,
     /// Sound of the song, starting after the count-in.
     music: Vec<f32>,
@@ -108,16 +109,16 @@ impl Engine {
     }
 
     /// Starts the count-in, then the song.
-    pub fn play(&mut self, bpm: f64, click: bool, music: Vec<f32>) {
+    pub fn play(&mut self, bpm: f64, bar: f64, click: bool, music: Vec<f32>) {
         self.song_start.set(None);
         let sent = self
             .output
             .as_ref()
-            .is_some_and(|(_, tx, _)| tx.send(Some(Play { bpm, click, music })).is_ok());
+            .is_some_and(|(_, tx, _)| tx.send(Some(Play { bpm, bar, click, music })).is_ok());
         if !sent {
             // No speakers: the notes can still scroll silently.
             let now = self.epoch.elapsed().as_secs_f64();
-            self.song_start.set(Some(now + COUNT_IN_BEATS * 60.0 / bpm));
+            self.song_start.set(Some(now + bar * 60.0 / bpm));
         }
     }
 
@@ -167,7 +168,7 @@ impl Engine {
 
     /// Notes heard since the last call, when no song is playing.
     pub fn heard_notes(&self) -> Vec<u8> {
-        self.input.iter().flat_map(|i| i.heard.try_iter()).map(|h| h.midi).collect()
+        self.input.iter().flat_map(|i| i.heard.try_iter()).filter_map(|h| h.midi).collect()
     }
 
     /// Notes heard since the last call, in song time.
@@ -339,11 +340,11 @@ impl Player {
         // Only the newest command matters.
         let Some(command) = self.rx.try_iter().last() else { return };
         self.now_playing = command.map(|play| {
-            let count_in = COUNT_IN_BEATS * 60.0 / play.bpm;
+            let count_in = play.bar * 60.0 / play.bpm;
             let now = self.epoch.elapsed().as_secs_f64();
             self.song_start.set(Some(now + latency + count_in));
             NowPlaying {
-                metronome: Metronome::new(self.rate, play.bpm, 4),
+                metronome: Metronome::for_bar(self.rate, play.bpm, play.bar),
                 count_in: (count_in * self.rate) as usize,
                 position: 0,
                 play,
@@ -419,7 +420,7 @@ mod tests {
         std::thread::sleep(Duration::from_secs(1));
         let room = loudness(&recorded.try_iter().collect::<Vec<_>>());
 
-        engine.play(tab.bpm, false, synth::render(&tab, engine.sample_rate()));
+        engine.play(tab.bpm, tab.bar, false, synth::render(&tab, engine.sample_rate()));
 
         let mut game = Game::new(&tab);
         let mut heard = Vec::new();
@@ -436,7 +437,7 @@ mod tests {
         for &h in &heard {
             game.hear(h);
             let near = game.targets.iter().map(|t| h.time - t.time).min_by(|a, b| a.abs().total_cmp(&b.abs()));
-            println!("heard {} at {:.3} s, {:+.0} ms from a note", h.midi, h.time, near.unwrap_or(0.0) * 1000.0);
+            println!("heard {:?} at {:.3} s, {:+.0} ms from a note", h.midi, h.time, near.unwrap_or(0.0) * 1000.0);
         }
         println!("{} notes heard, {:.0}% of {} scored", heard.len(), game.accuracy() * 100.0, game.targets.len());
         assert!(game.accuracy() >= 0.6, "the app did not hear the song well enough");
@@ -479,7 +480,8 @@ mod tests {
                 .collect();
             let peak = sound.iter().fold(0.0f32, |a, s| a.max(s.abs()));
             let heard = engine.heard();
-            let notes: Vec<String> = heard.iter().map(|h| format!("{}@{:.2}", h.midi, h.time)).collect();
+            let heard: Vec<(u8, f64)> = heard.iter().filter_map(|h| Some((h.midi?, h.time))).collect();
+            let notes: Vec<String> = heard.iter().map(|(midi, time)| format!("{midi}@{time:.2}")).collect();
             println!(
                 "{:4.1} s  loudness {}  peak {peak:.3}  pitch {:6.1} Hz  heard {}",
                 half_second as f64 / 2.0,
@@ -487,7 +489,7 @@ mod tests {
                 engine.pitch().unwrap_or(0.0),
                 notes.join(" ")
             );
-            strings.extend(heard.iter().map(|h| h.midi));
+            strings.extend(heard.iter().map(|h| h.0));
         }
         let missing: Vec<u8> =
             fretsage_core::tab::STANDARD_TUNING.into_iter().filter(|m| !strings.contains(m)).collect();
