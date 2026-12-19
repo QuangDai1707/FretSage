@@ -56,6 +56,7 @@ git config core.hooksPath .githooks
 
 - A metal rhythm guitar course: 106 lessons and songs in 14 chapters, from the first power
   chord to a full instrumental. Two stars with a guitar ticks a lesson off
+- Lessons, My songs, Exercises, Tuner and Sound check each have their own tab
 - My songs: type in a tab and play it like any lesson. Songs are saved only in the app's
   own folder on your device (on Windows `%APPDATA%\FretSage\my-songs.txt`)
 - Three exercises, each at Easy, Medium and Original
