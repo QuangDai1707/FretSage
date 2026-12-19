@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["core", "app"]
+
+[profile.dev]
+# Pitch detection is heavy maths; light optimisation keeps debug builds usable.
+opt-level = 1

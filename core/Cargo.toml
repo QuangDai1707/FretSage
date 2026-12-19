@@ -1,0 +1,7 @@
+[package]
+name = "fretsage-core"
+version = "0.1.0"
+edition = "2021"
+description = "FretSage's brain: tabs, difficulty, listening and scoring. No UI, no audio devices."
+
+[dependencies]

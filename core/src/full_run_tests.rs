@@ -1,0 +1,60 @@
+//! A virtual guitarist plays whole exercises through the real listening and scoring code.
+
+use crate::difficulty::{adapt, Level};
+use crate::exercises;
+use crate::game::Game;
+use crate::listen::{Heard, Listener};
+use crate::metronome::Metronome;
+use crate::synth;
+use crate::tab::Tab;
+
+const SR: f64 = 48_000.0;
+
+fn listen_and_score(tab: &Tab, sound: &[f32]) -> Game {
+    let mut listener = Listener::new(SR);
+    let mut game = Game::new(tab);
+    for chunk in sound.chunks(480) {
+        for heard in listener.push(chunk) {
+            game.hear(heard);
+        }
+    }
+    game.advance(f64::MAX, 0.0);
+    game
+}
+
+#[test]
+fn playing_an_exercise_well_earns_the_unlock() {
+    for tab in exercises::all() {
+        for level in Level::ALL {
+            let tab = adapt(&tab, level);
+            let game = listen_and_score(&tab, &synth::render(&tab, SR));
+            assert!(
+                game.unlocks_next_level(),
+                "{} {}: only {:.0}%",
+                tab.title,
+                level.name(),
+                game.accuracy() * 100.0
+            );
+        }
+    }
+}
+
+#[test]
+fn playing_the_wrong_notes_does_not() {
+    for tab in exercises::all() {
+        let mut wrong = tab.clone();
+        for n in &mut wrong.notes {
+            n.fret += 1;
+        }
+        let game = listen_and_score(&tab, &synth::render(&wrong, SR));
+        assert_eq!(game.stars(), 0, "{}: {:.0}%", tab.title, game.accuracy() * 100.0);
+    }
+}
+
+#[test]
+fn the_metronome_is_not_mistaken_for_a_guitar() {
+    let mut metronome = Metronome::new(SR, 120.0, 4);
+    let clicks: Vec<f32> = (0..SR as usize * 10).map(|_| metronome.next_sample()).collect();
+    let heard: Vec<Heard> = Listener::new(SR).push(&clicks);
+    assert!(heard.is_empty(), "{heard:?}");
+}

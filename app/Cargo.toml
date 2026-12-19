@@ -1,0 +1,19 @@
+[package]
+name = "fretsage"
+version = "0.1.0"
+edition = "2021"
+description = "FretSage: learn electric guitar on PC and Android"
+
+[lib]
+name = "fretsage_app"
+# rlib: the PC program. cdylib: the library inside the Android app.
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+cpal = "0.18.2"
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow"] }
+fretsage-core = { path = "../core" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6.2", features = ["native-activity"] }
+eframe = { version = "0.38.1", default-features = false, features = ["android-native-activity"] }

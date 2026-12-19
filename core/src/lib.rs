@@ -1,0 +1,15 @@
+//! Everything in FretSage that is not screen or sound card.
+
+pub mod difficulty;
+pub mod exercises;
+pub mod game;
+pub mod listen;
+pub mod metronome;
+pub mod progress;
+pub mod soundcheck;
+pub mod synth;
+pub mod tab;
+pub mod tuner;
+
+#[cfg(test)]
+mod full_run_tests;
