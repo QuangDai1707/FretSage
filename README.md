@@ -55,7 +55,8 @@ git config core.hooksPath .githooks
 ## What works
 
 - Three exercises, each at Easy, Medium and Original
-- Listen (hear the tab), Practice (with metronome) and tempo from 50% to 120%
+- Listen (hear the tab), Practice (hears your guitar and scores it) and tempo from 50% to 120%
+- Results after each run: perfect, good, too early, too late, wrong and missed notes
 - Rhythm game with a guitar, or by tapping to train timing
 - Two stars with a guitar opens the next level of that exercise
 - Tuner for standard tuning

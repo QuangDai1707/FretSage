@@ -52,6 +52,17 @@ fn playing_the_wrong_notes_does_not() {
 }
 
 #[test]
+fn dragging_behind_is_reported_as_late_not_wrong() {
+    let tab = adapt(&exercises::all()[0], Level::Original);
+    let mut sound = vec![0.0; (SR * 0.2) as usize];
+    sound.extend(synth::render(&tab, SR));
+    let game = listen_and_score(&tab, &sound);
+    let stats = game.stats();
+    assert!(stats.late as usize >= game.targets.len() * 8 / 10, "{stats:?}");
+    assert!((game.usual_offset().unwrap() - 0.2).abs() < 0.03);
+}
+
+#[test]
 fn the_metronome_is_not_mistaken_for_a_guitar() {
     let mut metronome = Metronome::new(SR, 120.0, 4);
     let clicks: Vec<f32> = (0..SR as usize * 10).map(|_| metronome.next_sample()).collect();

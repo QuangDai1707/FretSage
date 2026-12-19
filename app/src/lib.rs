@@ -6,7 +6,7 @@ mod headstock;
 use audio::Engine;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, RichText, Sense, Stroke, Ui};
 use fretsage_core::difficulty::{adapt, Level};
-use fretsage_core::game::{Game, Judgement};
+use fretsage_core::game::{Game, Judgement, Stats};
 use fretsage_core::listen::Heard;
 use fretsage_core::progress::Progress;
 use fretsage_core::soundcheck::{frets_off, NoteCheck, Phase, SoundCheck};
@@ -57,10 +57,18 @@ struct Run {
     tab: Tab,
     level: Level,
     game: Game,
+    /// False when only listening, or when practising without a microphone.
+    scored: bool,
     last: Option<(Judgement, f64)>,
+    /// The newest note that came in from the guitar.
+    heard: Option<u8>,
 }
 
 struct Finished {
+    mode: Mode,
+    stats: Stats,
+    /// How late the notes usually came, in milliseconds.
+    offset_ms: f64,
     score: u32,
     accuracy: f64,
     stars: u8,
@@ -157,16 +165,22 @@ impl FretSage {
         } else {
             Vec::new()
         };
-        if mode == Mode::Game && self.controls == Controls::Guitar {
+        let mut scored = mode != Mode::Listen;
+        if scored && self.controls == Controls::Guitar {
             self.engine.start_listening();
             if self.engine.input_error.is_some() {
-                return;
+                // Practice is still useful without a microphone.
+                if mode == Mode::Game {
+                    return;
+                }
+                scored = false;
             }
             self.engine.heard();
         }
         self.finished = None;
         self.engine.play(tab.bpm, self.click, music);
-        self.run = Some(Run { mode, game: Game::new(&tab), tab, level: self.level, last: None });
+        let game = Game::new(&tab);
+        self.run = Some(Run { mode, game, tab, level: self.level, scored, last: None, heard: None });
     }
 
     fn stop(&mut self) {
@@ -183,14 +197,15 @@ impl FretSage {
         let delay = self.progress.delay_ms / 1000.0;
         let Some(run) = &mut self.run else { return };
 
-        if run.mode == Mode::Game {
+        if run.scored {
             for h in heard {
+                run.heard = Some(h.midi);
                 let h = Heard { time: h.time - delay, ..h };
                 if let Some(j) = run.game.hear(h) {
                     run.last = Some((j, now));
                 }
             }
-            let grace = if self.controls == Controls::Guitar { LISTEN_GRACE } else { 0.0 };
+            let grace = if self.controls == Controls::Guitar { LISTEN_GRACE + delay.max(0.0) } else { 0.0 };
             if tapped {
                 let next = run.game.targets.iter().filter(|t| t.result.is_none()).min_by(|a, b| {
                     (a.time - now).abs().total_cmp(&(b.time - now).abs())
@@ -206,14 +221,19 @@ impl FretSage {
             }
         }
 
-        if now < run.tab.beats() * 60.0 / run.tab.bpm + 0.5 {
+        if now < run.tab.beats() * 60.0 / run.tab.bpm + 0.5 + delay.max(0.0) {
             return;
         }
-        if run.mode == Mode::Game {
+        if run.scored {
+            run.game.advance(f64::MAX, 0.0);
             let (title, level, game) = (run.tab.title.clone(), run.level, &run.game);
-            // Tapping trains timing only, so it does not open harder levels or set records.
-            let counts = self.controls == Controls::Guitar;
+            // Only the game opens harder levels and sets records. Tapping trains timing
+            // only, so it does not count.
+            let counts = run.mode == Mode::Game && self.controls == Controls::Guitar;
             self.finished = Some(Finished {
+                mode: run.mode,
+                stats: game.stats(),
+                offset_ms: game.usual_offset().unwrap_or(0.0) * 1000.0,
                 score: game.score,
                 accuracy: game.accuracy(),
                 stars: game.stars(),
@@ -256,12 +276,15 @@ impl FretSage {
                 if ui.button(RichText::new("Stop").size(18.0)).clicked() {
                     self.stop();
                 }
-                if let Some(run) = self.run.as_ref().filter(|r| r.mode == Mode::Game) {
+                if let Some(run) = self.run.as_ref().filter(|r| r.scored) {
                     let g = &run.game;
                     ui.label(RichText::new(format!("{}", g.score)).size(22.0).strong());
                     ui.label(format!("combo {}   x{}", g.combo, g.multiplier()));
                     if self.controls == Controls::Tap {
                         ui.label(RichText::new("Tap the notes, or press Space").color(DIM));
+                    } else {
+                        let text = run.heard.map_or("Listening...".into(), |m| format!("I hear {}", midi_name(m)));
+                        ui.label(RichText::new(text).color(DIM));
                     }
                 }
             });
@@ -360,7 +383,7 @@ impl FretSage {
 
         let radius = (gap * 0.42).clamp(9.0, 20.0);
         for (i, strum) in tab.strums().iter().enumerate() {
-            let result = game.filter(|r| r.mode == Mode::Game).and_then(|r| r.game.targets[i].result);
+            let result = game.filter(|r| r.scored).and_then(|r| r.game.targets[i].verdict());
             for n in strum.iter() {
                 let x = x_at(n.beat * per_beat);
                 let tail = x + (n.length * per_beat) as f32 * per_second - radius;
@@ -369,6 +392,8 @@ impl FretSage {
                 }
                 let colour = match result {
                     Some(Judgement::Perfect | Judgement::Good) => GREEN,
+                    Some(Judgement::Early | Judgement::Late) => AMBER,
+                    Some(Judgement::WrongNote) => RED,
                     Some(Judgement::Miss) => Color32::from_gray(80),
                     None => STRING_COLOURS[n.string],
                 };
@@ -392,6 +417,9 @@ impl FretSage {
             game.and_then(|r| r.last).filter(|(_, at)| now - at < 0.5).map(|(j, _)| match j {
                 Judgement::Perfect => ("Perfect!".to_string(), AMBER),
                 Judgement::Good => ("Good".to_string(), GREEN),
+                Judgement::Early => ("Too early".to_string(), AMBER),
+                Judgement::Late => ("Too late".to_string(), AMBER),
+                Judgement::WrongNote => ("Wrong note".to_string(), RED),
                 Judgement::Miss => ("Miss".to_string(), DIM),
             })
         };
@@ -402,7 +430,7 @@ impl FretSage {
     }
 
     fn results(&self, ui: &mut Ui, f: &Finished) {
-        ui.vertical_centered(|ui| {
+        egui::ScrollArea::vertical().show(ui, |ui| ui.vertical_centered(|ui| {
             ui.add_space(8.0);
             let (rect, _) = ui.allocate_exact_size(vec2(150.0, 44.0), Sense::hover());
             for i in 0..3 {
@@ -411,18 +439,57 @@ impl FretSage {
             }
             ui.label(RichText::new(format!("{}", f.score)).size(30.0).strong());
             ui.label(format!("{:.0}% hit   best combo {}", f.accuracy * 100.0, f.best_combo));
+            ui.add_space(6.0);
+            let s = f.stats;
+            let tiles = [
+                ("Perfect", s.perfect, AMBER),
+                ("Good", s.good, GREEN),
+                ("Too early", s.early, AMBER),
+                ("Too late", s.late, AMBER),
+                ("Wrong note", s.wrong, RED),
+                ("Missed", s.missed, DIM),
+            ];
+            let (row, _) = ui.allocate_exact_size(vec2(ui.available_width().min(600.0), 58.0), Sense::hover());
+            let width = row.width() / tiles.len() as f32;
+            for (i, (name, count, colour)) in tiles.into_iter().enumerate() {
+                let left = pos2(row.left() + width * i as f32, row.top());
+                let tile = Rect::from_min_size(left, vec2(width, row.height())).shrink2(vec2(3.0, 0.0));
+                let colour = if count > 0 { colour } else { Color32::from_gray(90) };
+                let p = ui.painter();
+                p.rect_filled(tile, 6.0, PANEL);
+                let middle = tile.center();
+                p.text(middle - vec2(0.0, 9.0), Align2::CENTER_CENTER, count, FontId::proportional(24.0), colour);
+                p.text(middle + vec2(0.0, 17.0), Align2::CENTER_CENTER, name, FontId::proportional(13.0), DIM);
+            }
+            ui.add_space(4.0);
+            if s.perfect + s.good + s.early + s.late > 0 {
+                ui.label(match f.offset_ms.round() {
+                    o if o.abs() < 20.0 => "Your timing is right on the beat".to_string(),
+                    o if o < 0.0 => format!("You usually play {:.0} ms early", -o),
+                    o => format!("You usually play {o:.0} ms late"),
+                });
+            }
+            if f.mode == Mode::Practice {
+                let text = "Practice score. Records and new levels come from the rhythm game.";
+                ui.label(RichText::new(text).color(DIM));
+            }
             if f.record {
                 ui.label(RichText::new("New personal best!").color(GREEN));
             }
             if let Some(level) = f.opened {
                 ui.label(RichText::new(format!("{} level unlocked!", level.name())).size(18.0).color(AMBER));
             }
-        });
+        }));
     }
 
     fn sage(&self, ui: &mut Ui) {
         let tip = match &self.finished {
             Some(f) if f.opened.is_some() => "The strings sing for you. A harder path is open now.",
+            Some(f) if f.stats.late > f.stats.perfect + f.stats.good => {
+                "Right notes, but late. Felt on the beat? Raise the sound delay fix in Sound check."
+            }
+            Some(f) if f.stats.early > f.stats.perfect + f.stats.good => "Right notes, but rushed. Breathe, and wait for the click.",
+            Some(f) if f.stars == 3 && f.mode == Mode::Practice => "Wonderful! You are ready for the rhythm game.",
             Some(f) if f.stars == 3 => "Wonderful! Try the next level, or raise the speed.",
             Some(f) if f.stars >= 1 => "Close! Slow it to 75%, play it clean, then speed up again.",
             Some(_) => "Every master missed these notes once. Listen first, then go slowly.",
