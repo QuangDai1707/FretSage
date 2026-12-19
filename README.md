@@ -60,7 +60,7 @@ git config core.hooksPath .githooks
 - My songs: type in a tab and play it like any lesson. Songs are saved only in the app's
   own folder on your device (on Windows `%APPDATA%\FretSage\my-songs.txt`)
 - Three exercises, each at Easy, Medium and Original
-- Listen (hear the tab), Practice (hears your guitar and scores it) and tempo from 50% to 120%
+- Listen (hear the tab, with a distorted or clean guitar), Practice (hears your guitar and scores it) and tempo from 50% to 120%
 - Results after each run: perfect, good, too early, too late, wrong and missed notes
 - Rhythm game with a guitar, or by tapping to train timing
 - Two stars with a guitar opens the next level of that exercise

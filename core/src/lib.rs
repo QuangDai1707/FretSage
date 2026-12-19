@@ -1,5 +1,6 @@
 //! Everything in FretSage that is not screen or sound card.
 
+mod amp;
 pub mod difficulty;
 pub mod exercises;
 pub mod game;

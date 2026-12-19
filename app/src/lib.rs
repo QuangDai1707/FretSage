@@ -133,6 +133,8 @@ pub struct FretSage {
     /// Percent of the level's normal tempo.
     tempo: f64,
     click: bool,
+    /// Listen sounds like a distorted guitar instead of a clean one.
+    distortion: bool,
     controls: Controls,
     screen: Screen,
     run: Option<Run>,
@@ -187,6 +189,7 @@ impl FretSage {
             level: Level::Easy,
             tempo: 100.0,
             click: true,
+            distortion: true,
             controls: Controls::Guitar,
             screen: Screen::Lessons,
             run: None,
@@ -339,7 +342,8 @@ impl FretSage {
     fn start(&mut self, mode: Mode) {
         let tab = self.chosen_tab();
         let music = if mode == Mode::Listen {
-            synth::render(&tab, self.engine.sample_rate())
+            let render = if self.distortion { synth::render_metal } else { synth::render };
+            render(&tab, self.engine.sample_rate())
         } else {
             Vec::new()
         };
@@ -543,6 +547,7 @@ impl FretSage {
     fn speed_and_click(&mut self, ui: &mut Ui) {
         ui.add(egui::Slider::new(&mut self.tempo, 50.0..=120.0).step_by(5.0).fixed_decimals(0).suffix("% speed"));
         ui.checkbox(&mut self.click, "Metronome");
+        ui.checkbox(&mut self.distortion, "Distortion").on_hover_text("The guitar sound you hear with Listen");
     }
 
     fn lesson_controls(&mut self, ui: &mut Ui) {

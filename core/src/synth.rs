@@ -1,10 +1,30 @@
-//! A simple plucked-string sound, so learners can hear a tab before playing it.
+//! A plucked-string sound, so learners can hear a tab before playing it: clean, or
+//! through a distorted amp.
 
+use crate::amp;
 use crate::tab::{Note, Tab, Technique};
 use crate::tuner::midi_to_hz;
 
-/// Renders the whole tab as mono sound. Sample 0 is beat 0.
+/// Renders the whole tab as clean mono sound. Sample 0 is beat 0.
 pub fn render(tab: &Tab, sample_rate: f64) -> Vec<f32> {
+    let mut out = strings(tab, sample_rate, false);
+    // Big chords add up. Turn everything down together so that nothing is cut off.
+    let peak = out.iter().fold(0.0f32, |a, s| a.max(s.abs()));
+    if peak > 0.95 {
+        out.iter_mut().for_each(|s| *s *= 0.95 / peak);
+    }
+    out
+}
+
+/// The same, as a distorted electric guitar.
+pub fn render_metal(tab: &Tab, sample_rate: f64) -> Vec<f32> {
+    let mut out = strings(tab, sample_rate, true);
+    amp::metal(&mut out, sample_rate);
+    out
+}
+
+/// `damped`: distortion makes quiet sounds loud, so muted notes have to die away faster.
+fn strings(tab: &Tab, sample_rate: f64, damped: bool) -> Vec<f32> {
     let per_beat = 60.0 / tab.bpm * sample_rate;
     let tail = sample_rate * 0.5;
     let mut out = vec![0.0f32; (tab.beats() * per_beat + tail) as usize];
@@ -24,21 +44,16 @@ pub fn render(tab: &Tab, sample_rate: f64) -> Vec<f32> {
             (Technique::Slide, Some(n)) => n.fret as f64 - note.fret as f64,
             _ => 0.0,
         };
-        for (k, s) in voice(tab, note, glide, length, sample_rate).into_iter().enumerate() {
+        for (k, s) in voice(tab, note, glide, length, sample_rate, damped).into_iter().enumerate() {
             let release = ((length - k) as f32 / fade as f32).min(1.0);
             out[start + k] += s * release * 0.3;
         }
-    }
-    // Big chords add up. Turn everything down together so that nothing is cut off.
-    let peak = out.iter().fold(0.0f32, |a, s| a.max(s.abs()));
-    if peak > 0.95 {
-        out.iter_mut().for_each(|s| *s *= 0.95 / peak);
     }
     out
 }
 
 /// One note, with its technique.
-fn voice(tab: &Tab, note: &Note, glide: f64, length: usize, sample_rate: f64) -> Vec<f32> {
+fn voice(tab: &Tab, note: &Note, glide: f64, length: usize, sample_rate: f64, damped: bool) -> Vec<f32> {
     let hz = midi_to_hz(tab.midi(note) as f64);
     // How many frets too high the string is, after `t` seconds.
     let pitch = |t: f64| match note.technique {
@@ -47,7 +62,7 @@ fn voice(tab: &Tab, note: &Note, glide: f64, length: usize, sample_rate: f64) ->
         Technique::Slide => glide * (1.0 - t / 0.06).max(0.0),
         _ => 0.0,
     };
-    let sound: Vec<f32> = match note.technique {
+    let mut sound: Vec<f32> = match note.technique {
         Technique::Bend | Technique::Vibrato | Technique::Slide => {
             let source: Vec<f32> = pluck(hz, length * 2 + 2, sample_rate).collect();
             let mut at = 0.0f64;
@@ -62,7 +77,17 @@ fn voice(tab: &Tab, note: &Note, glide: f64, length: usize, sample_rate: f64) ->
         }
         _ => pluck(hz, length, sample_rate).collect(),
     };
+    if damped && note.technique == Technique::PalmMute {
+        // The hand takes the brightness out of the string.
+        let keep = (-std::f64::consts::TAU * 900.0 / sample_rate).exp() as f32;
+        let mut dull = 0.0;
+        for s in &mut sound {
+            dull = *s + keep * (dull - *s);
+            *s = dull;
+        }
+    }
     let (volume, fade) = match note.technique {
+        Technique::PalmMute if damped => (1.5, 22.0),
         Technique::PalmMute => (1.2, 7.0),
         Technique::Dead => (1.0, 120.0),
         Technique::Hammer | Technique::PullOff => (0.7, 0.0),
@@ -128,6 +153,37 @@ mod tests {
     fn never_clips() {
         for tab in crate::exercises::all() {
             assert!(render(&tab, 48_000.0).iter().all(|s| s.abs() < 1.0));
+            assert!(render_metal(&tab, 48_000.0).iter().all(|s| s.abs() < 0.6));
         }
+    }
+
+    fn level(sound: &[f32]) -> f32 {
+        (sound.iter().map(|s| s * s).sum::<f32>() / sound.len() as f32).sqrt()
+    }
+
+    #[test]
+    fn metal_is_in_tune_and_sustains() {
+        for (string, open) in STANDARD_TUNING.into_iter().enumerate() {
+            let tab = Tab::new("t", 60.0, vec![Note::new(0.0, 2.0, string, 3)]);
+            let (clean, metal) = (render(&tab, 48_000.0), render_metal(&tab, 48_000.0));
+            let hz = detect_pitch(&metal[9_600..14_400], 48_000.0).expect("a pitch");
+            let cents = (hz_to_midi(hz) - (open + 3) as f64) * 100.0;
+            assert!(cents.abs() < 10.0, "string {string}: {cents} cents");
+            let kept = |s: &[f32]| level(&s[48_000..52_800]) / level(&s[2_400..7_200]);
+            assert!(kept(&metal) > kept(&clean), "string {string}: distortion holds a note longer");
+        }
+    }
+
+    #[test]
+    fn metal_mutes_and_rests_stay_tight() {
+        let mut mute = Note::new(0.0, 1.0, 5, 0);
+        mute.technique = Technique::PalmMute;
+        let open = Note::new(2.0, 1.0, 5, 0);
+        let sound = render_metal(&Tab::new("t", 60.0, vec![mute, open]), 48_000.0);
+        let at = |seconds: f64| level(&sound[(seconds * 48_000.0) as usize..][..4_800]);
+        assert!(at(0.02) > 0.05, "a mute is still heard: {}", at(0.02));
+        assert!(at(0.4) < at(0.02) * 0.2, "a mute is short: {} then {}", at(0.02), at(0.4));
+        assert!(at(2.4) > at(2.02) * 0.4, "an open note rings: {} then {}", at(2.02), at(2.4));
+        assert!(at(1.5) < 0.002, "a rest is quiet: {}", at(1.5));
     }
 }
