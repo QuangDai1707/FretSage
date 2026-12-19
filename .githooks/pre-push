@@ -1,0 +1,15 @@
+#!/bin/sh
+# Stops a push to GitHub when something is broken or not committed.
+# Turned on with: git config core.hooksPath .githooks
+
+# The checks test the files on disk, so those must be exactly what is committed.
+if [ -n "$(git status --porcelain)" ]; then
+    echo "PUSH STOPPED: some changes are not committed yet." >&2
+    git status --short >&2
+    exit 1
+fi
+
+if ! powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./check.ps1 </dev/null >&2; then
+    echo "PUSH STOPPED: the checks failed. Nothing was uploaded." >&2
+    exit 1
+fi

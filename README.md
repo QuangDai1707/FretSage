@@ -29,6 +29,21 @@ Plays an exercise through the speakers and listens with the microphone:
 cargo test -p fretsage --lib hears_its_own_speakers -- --ignored --nocapture
 ```
 
+## Changing it
+
+Check everything (warnings, tests, PC build, Android build):
+
+```powershell
+.\check.ps1
+```
+
+Run this once after downloading the project. Git then runs the same checks before
+every push, and stops the push if something is broken:
+
+```powershell
+git config core.hooksPath .githooks
+```
+
 ## How it is organised
 
 | Folder | What it does |

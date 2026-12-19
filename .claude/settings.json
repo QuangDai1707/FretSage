@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "ask": [
+      "PowerShell(git push)",
+      "PowerShell(git push *)",
+      "PowerShell(*git* push*)",
+      "Bash(git push)",
+      "Bash(git push *)"
+    ]
+  }
+}
