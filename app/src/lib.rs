@@ -9,6 +9,7 @@ use fretsage_core::difficulty::{adapt, Level};
 use fretsage_core::game::{Game, Judgement, Stats};
 use fretsage_core::lessons::{self, Lesson};
 use fretsage_core::listen::Heard;
+use fretsage_core::mysongs::{self, Song};
 use fretsage_core::progress::Progress;
 use fretsage_core::soundcheck::{frets_off, NoteCheck, Phase, SoundCheck};
 use fretsage_core::tab::{midi_name, Tab, Technique, STANDARD_TUNING, STRING_NAMES};
@@ -54,6 +55,34 @@ enum Mode {
     Game,
 }
 
+const SONG_FILE: &str = "my-songs.txt";
+const SONG_HELP: &str = "\
+Type one chord or note after another, with spaces between them.
+
+022   a chord: the fret on each string, thickest string first. A dot skips a string: ..02 starts on the D string. Fret 10 is A, 11 is B, 12 is C and so on.
+w h q e s   length of the notes that follow: whole, half, quarter, eighth, sixteenth. q. is dotted. t is an eighth triplet.
+-   a rest
+_   hold the last note longer
+|   end of a bar
+0*4   the same note four times
+[ ... ]x2   play a part twice
+x   a muted click
+
+How to play a note goes after it: 0'p palm mute, 'h hammer-on, 'o pull-off, 's slide, 'b bend, 'v vibrato, 'n harmonic, 'a pinch harmonic.
+
+Example:
+[ e 0'p*6 q 022 | e 0'p*4 q 355 022 ]x2";
+const BARS: [(&str, f64); 8] = [
+    ("4/4", 4.0),
+    ("3/4 or 6/8", 3.0),
+    ("2/4", 2.0),
+    ("5/4", 5.0),
+    ("6/4 or 12/8", 6.0),
+    ("5/8", 2.5),
+    ("7/8", 3.5),
+    ("9/8", 4.5),
+];
+
 struct Run {
     mode: Mode,
     tab: Tab,
@@ -88,6 +117,13 @@ pub struct FretSage {
     lessons: Vec<Lesson>,
     /// The lesson that is open, or `None` for the list.
     lesson: Option<usize>,
+    /// The player's own songs. They are also the last of `lessons`, in the same order.
+    my_songs: Vec<Song>,
+    /// The title being typed, while the open song is being edited.
+    editing: Option<String>,
+    /// Delete was pressed once.
+    sure: bool,
+    save_error: Option<String>,
     level: Level,
     /// Percent of the level's normal tempo.
     tempo: f64,
@@ -124,12 +160,23 @@ impl FretSage {
             .and_then(|f| std::fs::read_to_string(f).ok())
             .map(|t| Progress::from_text(&t))
             .unwrap_or_default();
+        let my_songs = save_file
+            .as_ref()
+            .and_then(|f| std::fs::read(f.with_file_name(SONG_FILE)).ok())
+            .map(|t| mysongs::from_text(&String::from_utf8_lossy(&t)))
+            .unwrap_or_default();
+        let mut lessons = lessons::all();
+        lessons.extend(my_songs.iter().map(Song::to_lesson));
         Self {
             engine: Engine::new(),
             songs: exercises::all(),
             song: 0,
-            lessons: lessons::all(),
+            lessons,
             lesson: None,
+            my_songs,
+            editing: None,
+            sure: false,
+            save_error: None,
             level: Level::Easy,
             tempo: 100.0,
             click: true,
@@ -146,18 +193,120 @@ impl FretSage {
         }
     }
 
-    fn save(&self) {
+    fn save(&mut self) {
         self.write("progress.txt", &self.progress.to_text());
     }
 
-    fn write(&self, name: &str, text: &str) {
+    fn save_songs(&mut self) {
+        self.write(SONG_FILE, &mysongs::to_text(&self.my_songs));
+    }
+
+    fn write(&mut self, name: &str, text: &str) {
         let Some(file) = self.save_file.as_ref().map(|f| f.with_file_name(name)) else { return };
         let result = file
             .parent()
             .map_or(Ok(()), std::fs::create_dir_all)
             .and_then(|()| std::fs::write(&file, text));
-        if let Err(e) = result {
-            eprintln!("could not save {name}: {e}");
+        self.save_error = result.err().map(|e| format!("Could not save: {e}"));
+    }
+
+    /// How many lessons belong to the course. The player's own songs follow them.
+    fn course(&self) -> usize {
+        self.lessons.len() - self.my_songs.len()
+    }
+
+    fn new_song(&mut self) {
+        let taken = |t: &String| self.lessons.iter().any(|l| l.tab.title == *t);
+        let title = (1..).map(|n| format!("My song {n}")).find(|t| !taken(t)).unwrap_or_default();
+        let song = Song::new(&title);
+        self.lesson = Some(self.lessons.len());
+        self.lessons.push(song.to_lesson());
+        self.my_songs.push(song);
+        self.editing = Some(title);
+        self.save_songs();
+    }
+
+    /// Everything typed here is saved right away.
+    fn song_editor(&mut self, ui: &mut Ui, i: usize) {
+        let Some(mut title) = self.editing.take() else { return };
+        let mine = i - self.course();
+        let before = self.my_songs[mine].clone();
+        let (mut back, mut delete) = (false, false);
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                back = big_button(ui, "Back to the song");
+                if ui.button(if self.sure { "Really delete it?" } else { "Delete" }).clicked() {
+                    delete = self.sure;
+                    self.sure = true;
+                }
+                ui.label(RichText::new("Saved on this device as you type.").color(DIM));
+            });
+            let song = &mut self.my_songs[mine];
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Name");
+                ui.add(egui::TextEdit::singleline(&mut title).desired_width(220.0).char_limit(60));
+                let name = title.trim();
+                let taken = self.lessons.iter().enumerate().any(|(k, l)| k != i && l.tab.title == name);
+                if name.is_empty() || taken {
+                    let problem = if taken { "Another song has this name." } else { "Give it a name." };
+                    ui.label(RichText::new(problem).color(RED));
+                } else {
+                    song.title = name.replace(char::is_control, " ");
+                }
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.add(egui::DragValue::new(&mut song.bpm).range(mysongs::SPEEDS).max_decimals(0).suffix(" beats a minute"));
+                let name = BARS.iter().find(|b| b.1 == song.bar).map_or("Other", |b| b.0);
+                egui::ComboBox::from_label("Time").selected_text(name).show_ui(ui, |ui| {
+                    for (name, beats) in BARS {
+                        ui.selectable_value(&mut song.bar, beats, name);
+                    }
+                });
+                let name = mysongs::TUNINGS.iter().find(|t| t.1 == song.tuning).map_or("", |t| t.0);
+                egui::ComboBox::from_label("Tuning").selected_text(name).show_ui(ui, |ui| {
+                    for (name, tuning) in mysongs::TUNINGS {
+                        ui.selectable_value(&mut song.tuning, tuning, name);
+                    }
+                });
+            });
+            let l = &self.lessons[i];
+            let (text, colour) = if l.tab.notes.is_empty() {
+                (l.text.clone(), AMBER)
+            } else {
+                (format!("Ready to play: {} bars.", (l.tab.beats() / l.tab.bar).ceil()), GREEN)
+            };
+            ui.label(RichText::new(text).color(colour));
+            let tab = egui::TextEdit::multiline(&mut song.tab)
+                .font(egui::TextStyle::Monospace)
+                .hint_text("e 0'p*6 q 022 |")
+                .desired_rows(6)
+                .desired_width(f32::INFINITY);
+            ui.add(tab);
+            egui::CollapsingHeader::new("How to write a song").default_open(true).show(ui, |ui| {
+                ui.label(RichText::new(SONG_HELP).monospace());
+            });
+        });
+        if delete {
+            self.progress.lessons.remove(&before.title);
+            self.my_songs.remove(mine);
+            self.lessons.remove(i);
+            self.lesson = None;
+            self.save();
+            self.save_songs();
+            return;
+        }
+        let song = &self.my_songs[mine];
+        if *song != before {
+            if song.title != before.title && self.progress.lessons.remove(&before.title) {
+                self.progress.lessons.insert(song.title.clone());
+                self.save();
+            }
+            self.lessons[i] = self.my_songs[mine].to_lesson();
+            self.sure = false;
+            self.save_songs();
+        }
+        if !back {
+            self.editing = Some(title);
         }
     }
 
@@ -291,7 +440,7 @@ impl FretSage {
                     }
                 }
             }
-            for error in [&self.engine.output_error, &self.engine.input_error].into_iter().flatten() {
+            for error in [&self.engine.output_error, &self.engine.input_error, &self.save_error].into_iter().flatten() {
                 ui.label(RichText::new(error).color(RED));
             }
             if self.engine.microphone_muted() {
@@ -373,6 +522,7 @@ impl FretSage {
 
     fn lesson_controls(&mut self, ui: &mut Ui) {
         let Some(i) = self.lesson else { return };
+        let playable = !self.lessons[i].tab.notes.is_empty();
         let mut go = None;
         ui.horizontal_wrapped(|ui| {
             if ui.button("All lessons").clicked() {
@@ -384,15 +534,20 @@ impl FretSage {
             if ui.add_enabled(i + 1 < self.lessons.len(), egui::Button::new("Next")).clicked() {
                 go = Some(Some(i + 1));
             }
+            if i >= self.course() && ui.button("Edit").clicked() {
+                self.editing = Some(self.lessons[i].tab.title.clone());
+                self.sure = false;
+                self.finished = None;
+            }
             ui.separator();
             self.speed_and_click(ui);
         });
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Listen").clicked() {
+            if ui.add_enabled(playable, egui::Button::new("Listen")).clicked() {
                 self.start(Mode::Listen);
             }
             let button = egui::Button::new(RichText::new("Practice").strong().color(Color32::BLACK)).fill(AMBER);
-            if ui.add(button).clicked() {
+            if ui.add_enabled(playable, button).clicked() {
                 self.start(Mode::Practice);
             }
             ui.selectable_value(&mut self.controls, Controls::Guitar, "Guitar");
@@ -420,12 +575,14 @@ impl FretSage {
     /// Every chapter with its lessons. Tapping one opens it.
     fn lesson_list(&mut self, ui: &mut Ui) {
         let done = |l: &Lesson| self.progress.lessons.contains(&l.tab.title);
-        let next = self.lessons.iter().position(|l| !done(l));
+        let (course, mine) = self.lessons.split_at(self.course());
+        let next = course.iter().position(|l| !done(l));
         let mut open = None;
+        let mut add = false;
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                let total = self.lessons.len();
-                let count = self.lessons.iter().filter(|l| done(l)).count();
+                let total = course.len();
+                let count = course.iter().filter(|l| done(l)).count();
                 ui.label(RichText::new("Metal rhythm guitar").size(24.0).strong());
                 ui.label(RichText::new(format!("{count} of {total} lessons done")).color(DIM));
             });
@@ -436,8 +593,20 @@ impl FretSage {
                 }
             }
             ui.add_space(6.0);
+            ui.label(RichText::new(mysongs::CHAPTER).size(18.0));
+            ui.horizontal_wrapped(|ui| {
+                add = ui.button("+ New song").clicked();
+                for (i, song) in mine.iter().enumerate() {
+                    let title = RichText::new(&song.tab.title).size(16.0);
+                    let title = if done(song) { title.color(GREEN) } else { title };
+                    if ui.selectable_label(false, title).clicked() {
+                        open = Some(course.len() + i);
+                    }
+                }
+            });
+            ui.add_space(6.0);
             let mut first = 0;
-            for chapter in self.lessons.chunk_by(|a, b| a.chapter == b.chapter) {
+            for chapter in course.chunk_by(|a, b| a.chapter == b.chapter) {
                 let range = first..first + chapter.len();
                 first = range.end;
                 let count = chapter.iter().filter(|l| done(l)).count();
@@ -459,6 +628,9 @@ impl FretSage {
         });
         if open.is_some() {
             self.lesson = open;
+        }
+        if add {
+            self.new_song();
         }
     }
 
@@ -1108,6 +1280,10 @@ impl eframe::App for FretSage {
         }
         if self.screen == Screen::Lessons && self.lesson.is_none() {
             egui::CentralPanel::default().show(ui, |ui| self.lesson_list(ui));
+            return;
+        }
+        if let Some(i) = self.lesson.filter(|_| self.screen == Screen::Lessons && self.editing.is_some()) {
+            egui::CentralPanel::default().show(ui, |ui| self.song_editor(ui, i));
             return;
         }
         egui::Panel::bottom("controls").frame(bar).show(ui, |ui| self.controls(ui));

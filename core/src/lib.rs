@@ -6,6 +6,7 @@ pub mod game;
 pub mod lessons;
 pub mod listen;
 pub mod metronome;
+pub mod mysongs;
 pub mod progress;
 pub mod soundcheck;
 pub mod synth;

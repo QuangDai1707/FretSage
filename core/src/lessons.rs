@@ -36,8 +36,7 @@ fn parse(text: &str) -> Result<Vec<Lesson>, String> {
     let mut lessons = Vec::new();
     let mut chapter = String::new();
     // The text before the first lesson only names the first chapter.
-    for block in text.replace("\r\n", "\n").split("\n# ").enumerate() {
-        let (i, block) = block;
+    for (i, block) in text.replace("\r\n", "\n").split("\n# ").enumerate() {
         let (block, next) = match block.split_once("\n== ").or(block.strip_prefix("== ").map(|n| ("", n))) {
             Some((b, n)) => (b, Some(n.trim().to_string())),
             None => (block, None),
@@ -75,6 +74,16 @@ fn lesson(chapter: &str, block: &str) -> Result<Lesson, String> {
     Ok(Lesson { chapter: chapter.to_string(), text, tab: Tab { bar, tuning, ..Tab::new(title, bpm, notes) } })
 }
 
+/// Reads tab lines written in the format above, without the `>`.
+pub fn read_tab(text: &str, bar: f64) -> Result<Vec<Note>, String> {
+    notes(&text.split_whitespace().collect::<Vec<_>>(), bar)
+}
+
+/// More than any real song needs. Stops a typing mistake from filling the memory.
+const MAX_TOKENS: usize = 20_000;
+const MAX_TIMES: usize = 99;
+const MAX_BEATS: f64 = 5_000.0;
+
 /// Writes out every repeated part.
 fn unfold<'a>(tokens: &[&'a str]) -> Result<Vec<&'a str>, String> {
     let mut stack: Vec<Vec<&str>> = vec![Vec::new()];
@@ -83,7 +92,10 @@ fn unfold<'a>(tokens: &[&'a str]) -> Result<Vec<&'a str>, String> {
             stack.push(Vec::new());
         } else if let Some(times) = token.strip_prefix("]x") {
             let part = stack.pop().ok_or("] without [")?;
-            let times = times.parse().map_err(|_| "bad repeat")?;
+            let times = times.parse().ok().filter(|&t| t <= MAX_TIMES).ok_or(format!("bad repeat {token}"))?;
+            if part.len() * times > MAX_TOKENS {
+                return Err("the repeats make it too long".into());
+            }
             stack.last_mut().ok_or("] without [")?.extend(part.repeat(times));
         } else {
             stack.last_mut().ok_or("] without [")?.push(token);
@@ -95,20 +107,30 @@ fn unfold<'a>(tokens: &[&'a str]) -> Result<Vec<&'a str>, String> {
 fn notes(tokens: &[&str], bar: f64) -> Result<Vec<Note>, String> {
     let mut notes: Vec<Note> = Vec::new();
     let (mut beat, mut length) = (0.0f64, 1.0);
+    let mut line = 0.0;
+    // Checks everything since the last bar line.
+    let full = |line: f64, beat: f64| {
+        let bars = (beat - line) / bar;
+        if (bars - bars.round()).abs() < 1e-6 {
+            return Ok(beat);
+        }
+        let beats = ((beat - line) * 100.0).round() / 100.0;
+        Err(format!("bar {} does not add up: {beats} beats before the next bar line, not {bar}", (line / bar).round() + 1.0))
+    };
     for token in unfold(tokens)? {
         if let Some(l) = note_length(token) {
             length = l;
             continue;
         }
         if token == "|" {
-            let bars = beat / bar;
-            if (bars - bars.round()).abs() > 1e-6 {
-                return Err(format!("the bar line after {beat:.2} beats is in the wrong place"));
-            }
+            line = full(line, beat)?;
             continue;
         }
         let (what, times) = match token.split_once('*') {
-            Some((w, n)) => (w, n.parse().map_err(|_| format!("bad token {token}"))?),
+            Some((w, n)) => {
+                let times = n.parse().ok().filter(|&t| t <= MAX_TIMES);
+                (w, times.ok_or(format!("I do not understand {token}"))?)
+            }
             None => (token, 1),
         };
         for _ in 0..times {
@@ -118,15 +140,15 @@ fn notes(tokens: &[&str], bar: f64) -> Result<Vec<Note>, String> {
                     let last = notes.last().ok_or("nothing to hold")?.beat;
                     notes.iter_mut().filter(|n| n.beat == last).for_each(|n| n.length += length);
                 }
-                chord => notes.extend(strum(chord, beat, length).ok_or(format!("bad token {token}"))?),
+                chord => notes.extend(strum(chord, beat, length).ok_or(format!("I do not understand {token}"))?),
             }
             beat += length;
         }
+        if beat > MAX_BEATS {
+            return Err("it is too long".into());
+        }
     }
-    let bars = beat / bar;
-    if (bars - bars.round()).abs() > 1e-6 {
-        return Err(format!("the last bar is not full: {beat:.2} beats"));
-    }
+    full(line, beat)?;
     Ok(notes)
 }
 
