@@ -6,8 +6,8 @@
 use std::f64::consts::TAU;
 
 /// How hard the sound is pushed into the two distortion stages.
-const GAIN: f32 = 14.0;
-const SECOND_GAIN: f32 = 4.0;
+const GAIN: f32 = 10.0;
+const SECOND_GAIN: f32 = 3.0;
 /// The distortion works on this many points per sample. Otherwise the overtones that
 /// are too high to store would come back as wrong, harsh notes.
 const FINER: usize = 4;
@@ -93,19 +93,18 @@ fn in_parts(sound: &mut [f32], sample_rate: f64, parts: usize) {
 fn distort(sound: &mut [f32], sample_rate: f64) {
     use Shape::{HighPass, LowPass, Peak};
     let filter = |shape, hz, q| Filter::new(shape, hz, q, sample_rate);
-    let mut before = [filter(HighPass, 110.0, 0.7), filter(Peak(7.0), 800.0, 0.7), filter(LowPass, 6_500.0, 0.7)];
+    let mut before = [filter(HighPass, 60.0, 0.7), filter(Peak(3.0), 600.0, 0.7), filter(LowPass, 4_000.0, 0.7)];
     let fine_rate = sample_rate * FINER as f64;
-    let mut between = Filter::new(HighPass, 90.0, 0.7, fine_rate);
+    let mut between = Filter::new(HighPass, 40.0, 0.7, fine_rate);
     let smooth = Filter::new(LowPass, sample_rate * 0.4, 0.7, fine_rate);
     let mut smooth = [smooth.clone(), smooth];
-    // The speaker: a thump, less boxiness, some bite, and almost nothing above 5 kHz.
+    // The speaker, tuned to recordings of a real metal amp: full lows, smooth highs.
     let mut speaker = [
-        filter(HighPass, 75.0, 0.8),
-        filter(Peak(4.0), 120.0, 1.0),
-        filter(Peak(-5.0), 450.0, 0.8),
-        filter(Peak(5.0), 2_400.0, 1.0),
-        filter(LowPass, 4_800.0, 0.9),
-        filter(LowPass, 5_200.0, 0.6),
+        filter(HighPass, 60.0, 0.8),
+        filter(Peak(12.0), 130.0, 0.5),
+        filter(Peak(-8.0), 1_500.0, 0.4),
+        filter(LowPass, 3_800.0, 0.8),
+        filter(LowPass, 5_000.0, 0.6),
     ];
     let mut last = 0.0f32;
     for s in sound.iter_mut() {

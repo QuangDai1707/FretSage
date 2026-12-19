@@ -36,6 +36,7 @@ pub fn load(save_file: &Option<PathBuf>) -> Kit {
             kit.insert(take, sound, rate);
         }
     }
+    kit.drop_quiet();
     kit
 }
 
@@ -129,7 +130,7 @@ impl FretSage {
         if let Some((sound, rate)) = sound.filter(|_| {
             session.saved.is_none() && session.doubtful.is_none() && self.sample_until.is_none()
         }) {
-            let recorder = session.recorder.get_or_insert_with(|| Recorder::new(take, rate));
+            let recorder = session.recorder.get_or_insert_with(|| Recorder::new(take, rate, self.kit.usual_loudness()));
             if let Some(recording) = recorder.push(&sound) {
                 session.recorder = None;
                 if recording.problem.is_none() {
@@ -156,10 +157,12 @@ impl FretSage {
         ui.add_space(8.0);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new(take_title(&take)).size(26.0).strong().color(Color32::WHITE));
-            let how = if take.kind.muted() {
-                "Rest the palm on the strings at the bridge and pick once."
-            } else {
-                "Pick once and let it ring until I say so."
+            let how = match take.kind {
+                Kind::MutedNote | Kind::MutedChord => "Rest the palm on the strings at the bridge and pick once.",
+                Kind::Dead => "Touch the strings without pressing, so that they only click.",
+                Kind::Pinch => "Let the side of your thumb brush the string right after the pick, so that it squeals.",
+                Kind::Harmonic => "Touch the string lightly above the fret wire, pick, then lift the finger.",
+                Kind::PowerChord | Kind::Note => "Pick once and let it ring until I say so.",
             };
             ui.label(how);
             ui.add_space(6.0);
@@ -205,7 +208,7 @@ impl FretSage {
     }
 
     fn hear(&mut self, take: &Take, now: f64) {
-        let technique = if take.kind.muted() { Technique::PalmMute } else { Technique::Plain };
+        let technique = take.kind.technique();
         let note = |(string, fret)| fretsage_core::tab::Note { technique, ..fretsage_core::tab::Note::new(0.0, 3.0, string, fret) };
         let tab = Tab::new("", 60.0, take.strings().into_iter().map(note).collect());
         let music = samples::render(&tab, &self.kit, self.engine.sample_rate());
@@ -231,7 +234,14 @@ fn take_title(take: &Take) -> String {
         Kind::MutedNote => "Palm-muted note",
         Kind::MutedChord => "Palm-muted power chord",
         Kind::Note => "Single note",
+        Kind::Dead => "Dead strum",
+        Kind::Pinch => "Pinch harmonic",
+        Kind::Harmonic => "Natural harmonic",
     };
+    if take.kind == Kind::Dead {
+        let names: Vec<&str> = take.strings().iter().map(|n| STRING_NAMES[n.0]).collect();
+        return format!("{what}: strings {}", names.join(", "));
+    }
     let places: Vec<String> = take
         .strings()
         .iter()
@@ -251,6 +261,8 @@ fn problem_text(take: &Take, problem: Option<&Problem>) -> String {
             format!("The string is too {}. Tune it first.", if *cents > 0.0 { "high" } else { "low" })
         }
         Some(Problem::TooShort) => "That was too short. Let it ring.".into(),
+        Some(Problem::TooQuiet) => "That was very quiet. Pick a little harder.".into(),
+        Some(Problem::Rings) => "That kept ringing. Touch the strings so that they only click.".into(),
     }
 }
 
@@ -268,7 +280,8 @@ fn take_tab(ui: &mut Ui, take: &Take) {
         if let Some((_, fret)) = take.strings().iter().find(|n| n.0 == s) {
             let at = pos2(area.center().x, y);
             p.circle_filled(at, gap * 0.48, STRING_COLOURS[s]);
-            p.text(at, Align2::CENTER_CENTER, fret, FontId::proportional(gap * 0.6), Color32::BLACK);
+            let text = if take.kind == Kind::Dead { "x".to_string() } else { fret.to_string() };
+            p.text(at, Align2::CENTER_CENTER, text, FontId::proportional(gap * 0.6), Color32::BLACK);
         }
     }
 }

@@ -20,10 +20,16 @@ pub enum Technique {
     Dead,
     Hammer,
     PullOff,
+    /// Hammered with a finger of the picking hand.
+    Tap,
     /// Slid into from the note before, on the same string.
     Slide,
     /// Pushed up by one fret's worth of pitch.
     Bend,
+    /// Pushed up by two frets' worth of pitch.
+    FullBend,
+    /// A full bend that comes back down.
+    Release,
     Vibrato,
     /// Touched lightly above the fret instead of pressed.
     Harmonic,
@@ -40,12 +46,20 @@ impl Technique {
             Self::Dead => "x",
             Self::Hammer => "H",
             Self::PullOff => "P",
+            Self::Tap => "T",
             Self::Slide => "slide",
             Self::Bend => "bend",
+            Self::FullBend => "full",
+            Self::Release => "up/down",
             Self::Vibrato => "~~",
             Self::Harmonic => "harm",
             Self::Pinch => "pinch",
         }
+    }
+
+    /// The string is made to sound without the pick.
+    pub fn unpicked(self) -> bool {
+        matches!(self, Self::Hammer | Self::PullOff | Self::Tap | Self::Slide)
     }
 }
 
@@ -102,6 +116,7 @@ impl Tab {
         let midi = self.midi(note);
         match note.technique {
             Technique::Bend => vec![midi, midi + 1],
+            Technique::FullBend | Technique::Release => vec![midi, midi + 1, midi + 2],
             // Which overtone rings depends on where the thumb lands.
             Technique::Pinch => vec![midi, midi + 7, midi + 4],
             _ => vec![midi],

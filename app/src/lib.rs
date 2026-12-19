@@ -90,7 +90,7 @@ _   hold the last note longer
 [ ... ]x2   play a part twice
 x   a muted click
 
-How to play a note goes after it: 0'p palm mute, 'h hammer-on, 'o pull-off, 's slide, 'b bend, 'v vibrato, 'n harmonic, 'a pinch harmonic.
+How to play a note goes after it: 0'p palm mute, 'h hammer-on, 'o pull-off, 't tap, 's slide, 'b bend, 'bb full bend, 'r bend and back, 'v vibrato, 'n harmonic, 'a pinch harmonic.
 
 Example:
 [ e 0'p*6 q 022 | e 0'p*4 q 355 022 ]x2";

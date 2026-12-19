@@ -2,8 +2,9 @@
 //! and how to play a tab with the recordings.
 
 use crate::listen::{detect_pitch, GATE};
+use crate::phrase::{self, Track};
 use crate::synth;
-use crate::tab::{Note, Tab, Technique, STANDARD_TUNING};
+use crate::tab::{Note, Tab, Technique};
 use crate::tuner::{hz_to_midi, midi_to_hz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -13,10 +14,23 @@ pub enum Kind {
     MutedNote,
     MutedChord,
     Note,
+    /// Three strings that are only touched.
+    Dead,
+    /// The thumb brushes the string right after the pick.
+    Pinch,
+    Harmonic,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 4] = [Kind::PowerChord, Kind::MutedNote, Kind::MutedChord, Kind::Note];
+    pub const ALL: [Kind; 7] = [
+        Kind::PowerChord,
+        Kind::MutedNote,
+        Kind::MutedChord,
+        Kind::Note,
+        Kind::Dead,
+        Kind::Pinch,
+        Kind::Harmonic,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -24,6 +38,19 @@ impl Kind {
             Kind::MutedNote => "Palm-muted notes",
             Kind::MutedChord => "Palm-muted chords",
             Kind::Note => "Single notes",
+            Kind::Dead => "Dead strums",
+            Kind::Pinch => "Pinch harmonics",
+            Kind::Harmonic => "Natural harmonics",
+        }
+    }
+
+    pub fn technique(self) -> Technique {
+        match self {
+            Kind::PowerChord | Kind::Note => Technique::Plain,
+            Kind::MutedNote | Kind::MutedChord => Technique::PalmMute,
+            Kind::Dead => Technique::Dead,
+            Kind::Pinch => Technique::Pinch,
+            Kind::Harmonic => Technique::Harmonic,
         }
     }
 
@@ -35,9 +62,14 @@ impl Kind {
         matches!(self, Kind::PowerChord | Kind::MutedChord)
     }
 
+    /// Over in a moment, instead of ringing.
+    fn short(self) -> bool {
+        self.muted() || self == Kind::Dead
+    }
+
     /// How long to record.
     fn seconds(self) -> f64 {
-        if self.muted() { 0.8 } else { 3.5 }
+        if self.short() { 0.8 } else { 3.5 }
     }
 }
 
@@ -62,18 +94,26 @@ impl Take {
             group(Kind::MutedNote, &[5, 4], &[0, 4]),
             group(Kind::MutedChord, &[5, 4], &[0, 4]),
             group(Kind::Note, &[5, 4, 3, 2, 1, 0], &[0, 4, 8, 12]),
+            group(Kind::Dead, &[5, 3], &[0]),
+            group(Kind::Pinch, &[5, 4, 3, 2], &[5]),
+            group(Kind::Harmonic, &[4, 2], &[12, 7, 5]),
         ]
         .concat()
     }
 
     pub fn midi(&self) -> u8 {
-        STANDARD_TUNING[self.string] + self.fret
+        let note = Note { technique: self.kind.technique(), ..Note::new(0.0, 1.0, self.string, self.fret) };
+        Tab::new("", 60.0, vec![note]).midi(&note)
     }
 
     /// Every string to play, as (string, fret).
     pub fn strings(&self) -> Vec<(usize, u8)> {
         let root = (self.string, self.fret);
-        if self.kind.chord() { vec![root, (self.string - 1, self.fret + 2)] } else { vec![root] }
+        match self.kind {
+            Kind::PowerChord | Kind::MutedChord => vec![root, (self.string - 1, self.fret + 2)],
+            Kind::Dead => vec![root, (self.string - 1, 0), (self.string - 2, 0)],
+            _ => vec![root],
+        }
     }
 
     pub fn file_name(&self) -> String {
@@ -82,6 +122,9 @@ impl Take {
             Kind::MutedNote => "muted-note",
             Kind::MutedChord => "muted-chord",
             Kind::Note => "note",
+            Kind::Dead => "dead",
+            Kind::Pinch => "pinch",
+            Kind::Harmonic => "harmonic",
         };
         format!("{kind}-string{}-fret{}.wav", self.string + 1, self.fret)
     }
@@ -94,6 +137,10 @@ pub enum Problem {
     /// How many hundredths of a fret too high.
     OutOfTune(f64),
     TooShort,
+    /// Much quieter than the other recordings: probably not a pick at all.
+    TooQuiet,
+    /// It should have been only a click.
+    Rings,
 }
 
 #[derive(Clone, Debug)]
@@ -115,11 +162,13 @@ pub struct Recorder {
     /// The quietest it has been lately: hum and hiss from the amp.
     noise: f32,
     start: Option<usize>,
+    /// How loud the other recordings are, once there are some.
+    usual: Option<f32>,
 }
 
 impl Recorder {
-    pub fn new(take: Take, rate: f64) -> Self {
-        Self { take, rate, sound: Vec::new(), levels: Vec::new(), noise: f32::INFINITY, start: None }
+    pub fn new(take: Take, rate: f64, usual: Option<f32>) -> Self {
+        Self { take, rate, sound: Vec::new(), levels: Vec::new(), noise: f32::INFINITY, start: None, usual }
     }
 
     pub fn recording(&self) -> bool {
@@ -145,10 +194,17 @@ impl Recorder {
             let peak = self.levels[start..].iter().fold(0.0f32, |a, &l| a.max(l));
             let hops = i - start;
             let last = &self.levels[i - 4..];
+            // Fingers on the strings make a noise before the real pick. Start again at the pick.
+            let gap = self.levels[i.saturating_sub(8).max(start)..i].iter().fold(f32::INFINITY, |a, &l| a.min(l));
+            if hops > 8 && gap < peak * 0.3 && level > gap * 3.0 && level > peak * 0.6 {
+                self.start = Some(i.saturating_sub(1));
+                continue;
+            }
             let over = hops > 12 && last.iter().all(|&l| l < peak * 0.04 || l < self.noise * 1.5);
             if over || hops as f64 * HOP_SECONDS >= self.take.kind.seconds() {
                 let sound = self.sound[start * hop..(i + 1) * hop].to_vec();
-                let problem = check(&self.take, &sound, self.rate);
+                let quiet = self.usual.is_some_and(|usual| loudness(&sound, self.rate) < usual * QUIET);
+                let problem = if quiet { Some(Problem::TooQuiet) } else { check(&self.take, &sound, self.rate) };
                 return Some(Recording { sound, rate: self.rate, problem });
             }
         }
@@ -166,9 +222,28 @@ fn rms(s: &[f32]) -> f32 {
     (s.iter().map(|x| x * x).sum::<f32>() / s.len().max(1) as f32).sqrt()
 }
 
+fn levels(sound: &[f32], rate: f64) -> Vec<f32> {
+    sound.chunks((rate * HOP_SECONDS) as usize).map(rms).collect()
+}
+
+/// The loudest moment.
+fn loudness(sound: &[f32], rate: f64) -> f32 {
+    sound.chunks((rate * 0.05) as usize).map(rms).fold(0.0, f32::max)
+}
+
 fn check(take: &Take, sound: &[f32], rate: f64) -> Option<Problem> {
+    if take.kind == Kind::Dead {
+        let levels = levels(sound, rate);
+        let peak = levels.iter().fold(0.0f32, |a, &l| a.max(l));
+        let rings = levels.iter().skip(40).any(|&l| l > peak * 0.35);
+        return rings.then_some(Problem::Rings);
+    }
     if !take.kind.muted() && sound.len() as f64 / rate < 0.8 {
         return Some(Problem::TooShort);
+    }
+    // Which overtone a pinch brings out is different every time.
+    if take.kind == Kind::Pinch {
+        return None;
     }
     // Look in several places: the pick itself is noisy, and a mute fades at once.
     let frame = (rate * 0.06) as usize;
@@ -201,18 +276,7 @@ fn has_chord(take: &Take, sound: &[f32], rate: f64) -> bool {
     let (from, to) = if take.kind.muted() { (0.01, 0.2) } else { (0.1, 0.5) };
     let part = &sound[((from * rate) as usize).min(sound.len())..((to * rate) as usize).min(sound.len())];
     // Strength of every fret from one below the root to two octaves above it.
-    let strength: Vec<f64> = (-2..=25)
-        .map(|step| {
-            let turn = std::f64::consts::TAU * midi_to_hz((take.midi() as i32 + step) as f64) / rate;
-            let (mut x, mut y) = (0.0, 0.0);
-            for (k, &s) in part.iter().enumerate() {
-                let window = (std::f64::consts::PI * k as f64 / part.len() as f64).sin().powi(2);
-                x += s as f64 * window * (turn * k as f64).cos();
-                y += s as f64 * window * (turn * k as f64).sin();
-            }
-            x * x + y * y
-        })
-        .collect();
+    let strength: Vec<f64> = (-2..=25).map(|step| strength(part, rate, take.midi() as f64 + step as f64)).collect();
     let (mut root, mut fifth, mut wrong) = (0.0, 0.0, 0.0);
     for i in 1..strength.len() - 1 {
         // Only peaks: a strong note spills over to its neighbours.
@@ -233,15 +297,99 @@ fn has_chord(take: &Take, sound: &[f32], rate: f64) -> bool {
     right > wrong * 2.0 && root > right * least && fifth > right * 0.03
 }
 
+/// How strong one pitch is in a sound.
+fn strength(sound: &[f32], rate: f64, midi: f64) -> f64 {
+    let turn = std::f64::consts::TAU * midi_to_hz(midi) / rate;
+    let (mut x, mut y) = (0.0, 0.0);
+    for (k, &s) in sound.iter().enumerate() {
+        let window = (std::f64::consts::PI * k as f64 / sound.len() as f64).sin().powi(2);
+        x += s as f64 * window * (turn * k as f64).cos();
+        y += s as f64 * window * (turn * k as f64).sin();
+    }
+    x * x + y * y
+}
+
+/// Cuts off everything before the real pick.
+fn pick_start(kind: Kind, sound: &[f32], rate: f64) -> usize {
+    let levels = levels(sound, rate);
+    let hop = if kind.short() {
+        let loudest = (0..levels.len()).max_by(|&a, &b| levels[a].total_cmp(&levels[b])).unwrap_or(0);
+        (0..loudest).rev().find(|&i| levels[i] < levels[loudest] * 0.3).unwrap_or(0)
+    } else {
+        let mut sorted = levels.clone();
+        sorted.sort_by(f32::total_cmp);
+        let usual = sorted[sorted.len() / 2];
+        // A ringing note is never this quiet, so the last quiet moment is before the pick.
+        levels.iter().take(150).rposition(|&l| l < usual * 0.3).unwrap_or(0)
+    };
+    hop * (rate * HOP_SECONDS) as usize
+}
+
+/// Near a loud amp a note can grow while it rings. Keeps it as loud as it started.
+fn hold_level(sound: &mut [f32], rate: f64, level: f32) {
+    let size = (rate * 0.1) as usize;
+    let gains: Vec<f32> = sound.chunks(size).map(|c| (level / rms(c).max(1e-6)).min(1.0)).collect();
+    for (i, s) in sound.iter_mut().enumerate() {
+        // From the middle of one part to the middle of the next.
+        let at = (i as f32 / size as f32 - 0.5).clamp(0.0, (gains.len() - 1) as f32);
+        let (k, part) = (at as usize, at.fract());
+        let next = gains[(k + 1).min(gains.len() - 1)];
+        *s *= gains[k] + (next - gains[k]) * part;
+    }
+}
+
+/// How many frets too high the guitar was tuned.
+fn detune(take: &Take, sound: &[f32], rate: f64) -> f64 {
+    if take.kind.short() || take.kind == Kind::Pinch {
+        return 0.0;
+    }
+    let part = &sound[((rate * 0.15) as usize).min(sound.len())..((rate * 0.9) as usize).min(sound.len())];
+    let score = |cents: i32| -> f64 {
+        [0.0, 12.0, 24.0].iter().map(|up| strength(part, rate, take.midi() as f64 + up + cents as f64 / 100.0)).sum()
+    };
+    let best = (-9..=9).map(|c| (c * 5, score(c * 5))).max_by(|a, b| a.1.total_cmp(&b.1));
+    best.map_or(0.0, |b| b.0 as f64 / 100.0)
+}
+
+/// To hold a note longer than its recording, the last part is played again. How far to
+/// jump back, so that both ends fit together?
+fn loop_length(sound: &[f32], rate: f64) -> usize {
+    let size = (rate * 0.02) as usize;
+    let end = sound.len() - (rate * 0.4) as usize;
+    let fit = |back: usize| -> f32 {
+        let (a, b) = (&sound[end..end + size], &sound[end - back..end - back + size]);
+        a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>() / (rms(b) + 1e-6)
+    };
+    let from = (rate * 0.95) as usize;
+    (from..from + (rate * 0.03) as usize).max_by(|&a, &b| fit(a).total_cmp(&fit(b))).unwrap_or(from)
+}
+
+/// Less of the usual loudness than this is not a real pick.
+const QUIET: f32 = 0.25;
+
 /// Loudness of every recording after loading, so that they fit together.
 const LEVEL: f32 = 0.16;
 /// Further than this from a recorded fret, the sound would no longer be natural.
 const MAX_SHIFT: f64 = 5.0;
 
+/// Moving further than this without a new recording would sound like a toy.
+const MAX_MOVE: f64 = 7.0;
+
+struct Sample {
+    take: Take,
+    sound: Vec<f32>,
+    rate: f64,
+    /// As it was played.
+    loudness: f32,
+    detune: f64,
+    /// For long notes: see `loop_length`.
+    back: Option<usize>,
+}
+
 /// The recordings that exist.
 #[derive(Default)]
 pub struct Kit {
-    takes: Vec<(Take, Vec<f32>, f64)>,
+    takes: Vec<Sample>,
 }
 
 impl Kit {
@@ -250,7 +398,21 @@ impl Kit {
     }
 
     pub fn has(&self, take: &Take) -> bool {
-        self.takes.iter().any(|t| t.0 == *take)
+        self.takes.iter().any(|t| t.take == *take)
+    }
+
+    /// How loud most recordings are.
+    pub fn usual_loudness(&self) -> Option<f32> {
+        let mut all: Vec<f32> = self.takes.iter().map(|t| t.loudness).collect();
+        all.sort_by(f32::total_cmp);
+        (all.len() >= 3).then(|| all[all.len() / 2])
+    }
+
+    /// Forgets recordings that are only a faint noise.
+    pub fn drop_quiet(&mut self) {
+        if let Some(usual) = self.usual_loudness() {
+            self.takes.retain(|t| t.loudness >= usual * QUIET);
+        }
     }
 
     pub fn clear(&mut self) {
@@ -259,39 +421,64 @@ impl Kit {
 
     /// Adds or replaces a recording.
     pub fn insert(&mut self, take: Take, mut sound: Vec<f32>, rate: f64) {
-        let first = &sound[..sound.len().min((rate * if take.kind.muted() { 0.12 } else { 0.4 }) as usize)];
-        let gain = LEVEL / rms(first).max(1e-6);
+        if sound.is_empty() {
+            return;
+        }
+        let loudness = loudness(&sound, rate);
+        sound.drain(..pick_start(take.kind, &sound, rate));
+        // Mutes swell for a moment, so measure them at their loudest.
+        let level = if take.kind.short() {
+            self::loudness(&sound, rate)
+        } else {
+            rms(&sound[..sound.len().min((rate * 0.4) as usize)])
+        };
+        let gain = LEVEL / level.max(1e-6);
         let fade = (rate * 0.15).min(sound.len() as f64 / 3.0);
         let n = sound.len();
         for (i, s) in sound.iter_mut().enumerate() {
             *s *= gain * ((n - i) as f64 / fade).min(1.0) as f32;
         }
-        self.takes.retain(|t| t.0 != take);
-        self.takes.push((take, sound, rate));
-    }
-
-    pub fn get(&self, take: &Take) -> Option<(&[f32], f64)> {
-        self.takes.iter().find(|t| t.0 == *take).map(|t| (t.1.as_slice(), t.2))
+        if !take.kind.short() {
+            hold_level(&mut sound, rate, LEVEL);
+        }
+        let back = (!take.kind.short() && sound.len() as f64 > rate * 2.0).then(|| loop_length(&sound, rate));
+        let detune = detune(&take, &sound, rate);
+        self.takes.retain(|t| t.take != take);
+        self.takes.push(Sample { take, sound, rate, loudness, detune, back });
     }
 
     /// The recording nearest to a pitch, and how many frets to move it.
     fn nearest(&self, kind: Kind, midi: u8, string: usize) -> Option<(usize, f64)> {
         let shift = |t: &Take| midi as f64 - t.midi() as f64;
-        let all = self.takes.iter().enumerate().filter(|(_, t)| t.0.kind == kind);
+        let all = self.takes.iter().enumerate().filter(|(_, t)| t.take.kind == kind);
         // The same string sounds most alike, if it is not much further away.
         let cost = |t: &Take| shift(t).abs() + 0.4 * t.string.abs_diff(string) as f64;
-        all.filter(|(_, t)| shift(&t.0).abs() <= MAX_SHIFT)
-            .min_by(|a, b| cost(&a.1 .0).total_cmp(&cost(&b.1 .0)))
-            .map(|(i, t)| (i, shift(&t.0)))
+        all.filter(|(_, t)| shift(&t.take).abs() <= MAX_SHIFT)
+            .min_by(|a, b| cost(&a.1.take).total_cmp(&cost(&b.1.take)))
+            .map(|(i, t)| (i, shift(&t.take)))
     }
 
     /// Which recordings play this strum, or `None` if the built-in guitar has to.
     fn cover(&self, tab: &Tab, strum: &[Note]) -> Option<Vec<(usize, f64)>> {
-        let technique = strum[0].technique;
-        let mixed = strum.iter().any(|n| (n.technique == Technique::PalmMute) != (technique == Technique::PalmMute));
-        let other = |n: &Note| matches!(n.technique, Technique::Dead | Technique::Harmonic | Technique::Pinch);
-        if mixed || strum.iter().any(other) {
+        // How the string was made to sound. Bends and the like start as a plain pick.
+        let sort = |n: &Note| match n.technique {
+            t @ (Technique::PalmMute | Technique::Dead | Technique::Harmonic | Technique::Pinch) => t,
+            _ => Technique::Plain,
+        };
+        let technique = sort(&strum[0]);
+        if strum.iter().any(|n| sort(n) != technique) {
             return None;
+        }
+        let each = |kind| strum.iter().map(|n| self.nearest(kind, tab.midi(n), n.string)).collect();
+        match technique {
+            Technique::Dead => {
+                let string = strum.iter().map(|n| n.string).max()?;
+                let all = self.takes.iter().enumerate().filter(|t| t.1.take.kind == Kind::Dead);
+                return all.min_by_key(|t| t.1.take.string.abs_diff(string)).map(|t| vec![(t.0, 0.0)]);
+            }
+            Technique::Harmonic => return each(Kind::Harmonic),
+            Technique::Pinch => return each(Kind::Pinch),
+            _ => {}
         }
         let muted = technique == Technique::PalmMute;
         let root = strum.iter().min_by_key(|n| tab.midi(n))?;
@@ -301,48 +488,108 @@ impl Kit {
         if power {
             return self.nearest(chord, tab.midi(root), root.string).map(|t| vec![t]);
         }
-        strum.iter().map(|n| self.nearest(single, tab.midi(n), n.string)).collect()
+        each(single)
     }
 }
 
 /// Plays a tab with the recordings. The built-in guitar fills in what was not recorded.
 pub fn render(tab: &Tab, kit: &Kit, sample_rate: f64) -> Vec<f32> {
-    let strums = tab.strums();
-    let covers: Vec<_> = strums.iter().map(|s| kit.cover(tab, s)).collect();
-    let covered: Vec<bool> = strums.iter().zip(&covers).flat_map(|(s, c)| s.iter().map(|_| c.is_some())).collect();
-    let mut out = synth::render_metal_where(tab, sample_rate, |i| !covered[i]);
-    let per_beat = 60.0 / tab.bpm;
+    let per_beat = 60.0 / tab.bpm * sample_rate;
+    let mut recorded = vec![0.0f32; (tab.beats() * per_beat + sample_rate * 0.5) as usize];
+    let mut done = vec![false; tab.notes.len()];
     let mut first = 0;
-    for (strum, cover) in strums.iter().zip(&covers) {
-        let i = first;
+    for strum in tab.strums() {
+        let notes: Vec<usize> = (first..first + strum.len()).filter(|&i| !done[i]).collect();
         first += strum.len();
-        let Some(cover) = cover else { continue };
-        let end = (i..first).map(|k| synth::end_beat(tab, k)).fold(0.0, f64::max);
-        let start = (strum[0].beat * per_beat * sample_rate) as usize;
-        let length = ((end - strum[0].beat) * per_beat * sample_rate) as usize;
-        let technique = strum[0].technique;
-        let glide = synth::glide(tab, i);
-        // Hammered and pulled notes have no pick, so skip most of it.
-        let legato = matches!(technique, Technique::Hammer | Technique::PullOff);
-        let volume = if legato { 0.8 } else { 1.0 } / (cover.len() as f32).sqrt();
-        for &(take, shift) in cover {
-            let (_, sound, rate) = &kit.takes[take];
-            let mut at = if legato { rate * 0.05 } else { 0.0 };
-            for k in 0..length.min(out.len() - start) {
-                let Some(s) = between(sound, at) else { break };
-                let edge = ((length - k) as f64 / (sample_rate * 0.012)).min(1.0);
-                let begin = if legato { (k as f64 / (sample_rate * 0.004)).min(1.0) } else { 1.0 };
-                out[start + k] += s * volume * (edge * begin) as f32;
-                let bend = synth::pitch_at(technique, glide, k as f64 / sample_rate);
-                at += 2f64.powf((shift + bend) / 12.0) * rate / sample_rate;
-            }
+        let picked: Vec<Note> = notes.iter().map(|&i| tab.notes[i]).collect();
+        let Some(cover) = (!picked.is_empty()).then(|| kit.cover(tab, &picked)).flatten() else { continue };
+        let mut chains: Vec<Vec<usize>> = notes.iter().map(|&i| phrase::follow(tab, i)).collect();
+        if cover.len() < notes.len() {
+            // One recording plays them all, so it can only go where they go together.
+            let same = together(tab, &chains);
+            chains.iter_mut().for_each(|c| c.truncate(same));
+            let root = (0..notes.len()).min_by_key(|&k| tab.midi(&picked[k])).unwrap_or(0);
+            chains.iter().flatten().for_each(|&k| done[k] = true);
+            chains = vec![chains.swap_remove(root)];
+        }
+        let start = (strum[0].beat * per_beat) as usize;
+        let volume = 1.0 / (cover.len() as f32).sqrt();
+        for (&(sample, shift), chain) in cover.iter().zip(&chains) {
+            let reach = |&&i: &&usize| (shift + tab.notes[i].fret as f64 - tab.notes[chain[0]].fret as f64).abs() <= MAX_MOVE;
+            let chain: Vec<usize> = chain.iter().take_while(reach).copied().collect();
+            chain.iter().for_each(|&k| done[k] = true);
+            let track = Track::new(tab, &chain);
+            let unpicked = tab.notes[chain[0]].technique.unpicked();
+            play(&kit.takes[sample], shift, &track, unpicked, volume, chain[0], sample_rate, &mut recorded[start..]);
         }
     }
+    let mut out = synth::render_metal_where(tab, sample_rate, |i| !done[i]);
+    out.iter_mut().zip(&recorded).for_each(|(o, r)| *o += r);
     let peak = out.iter().fold(0.0f32, |a, s| a.max(s.abs()));
     if peak > 0.7 {
         out.iter_mut().for_each(|s| *s *= 0.7 / peak);
     }
     out
+}
+
+/// For how many notes all strings of a chord move at the same time and by the same frets.
+fn together(tab: &Tab, chains: &[Vec<usize>]) -> usize {
+    let step = |c: &Vec<usize>, k: usize| c.get(k).map(|&i| (tab.notes[i].beat, tab.notes[i].technique, tab.notes[i].fret as i32 - tab.notes[c[0]].fret as i32));
+    (0..).take_while(|&k| step(&chains[0], k).is_some() && chains.iter().all(|c| step(c, k) == step(&chains[0], k))).count()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn play(sample: &Sample, shift: f64, track: &Track, unpicked: bool, volume: f32, seed: usize, sample_rate: f64, out: &mut [f32]) {
+    let Sample { sound, rate, back, .. } = sample;
+    // No two picks are the same, even when the recording is.
+    let volume = volume * (1.0 + 0.07 * phrase::vary(seed));
+    let shift = shift - sample.detune + 0.03 * phrase::vary(seed + 1_000) as f64;
+    let speed = |t: f64| 2f64.powf((shift + track.at(t) as f64) / 12.0) * rate / sample_rate;
+    let count = ((track.seconds * sample_rate) as usize).min(out.len());
+    let release = (sample_rate * 0.02).min(count as f64 / 3.0);
+    // Without a pick, skip the pick's noise.
+    let mut at = if unpicked { rate * 0.08 } else { 0.0 };
+    // While jumping back: the old place, and how much of the change is done.
+    let mut leaving: Option<(f64, f64)> = None;
+    let turn = sound.len() as f64 - rate * 0.4;
+    let block = (sample_rate / phrase::STEPS) as usize;
+    let mut step = speed(0.0);
+    let mut bite = 0.0f32;
+    let mut joins = track.joins.iter().peekable();
+    for (k, o) in out[..count].iter_mut().enumerate() {
+        let t = k as f64 / sample_rate;
+        if k % block == 0 {
+            step = speed(t);
+            bite *= 0.98;
+            if let Some((_, technique)) = joins.next_if(|j| t >= j.0) {
+                // The finger gives the string a little new energy.
+                bite = match technique {
+                    Technique::Tap => 0.45,
+                    Technique::Hammer => 0.3,
+                    Technique::PullOff => 0.35,
+                    _ => bite,
+                };
+            }
+        }
+        if let Some(back) = back.filter(|_| at >= turn && leaving.is_none()) {
+            leaving = Some((at, 0.0));
+            at -= back as f64;
+        }
+        let Some(mut s) = between(sound, at) else { break };
+        if let Some((old, part)) = &mut leaving {
+            let angle = (*part * std::f64::consts::FRAC_PI_2) as f32;
+            s = s * angle.sin() + between(sound, *old).unwrap_or(0.0) * angle.cos();
+            *old += step;
+            *part += 1.0 / (sample_rate * 0.08);
+            if *part >= 1.0 {
+                leaving = None;
+            }
+        }
+        let end = ((count - k) as f64 / release).min(1.0);
+        let begin = if unpicked { (t / 0.004).min(1.0) } else { 1.0 };
+        *o += s * volume * (1.0 + bite) * (end * begin) as f32;
+        at += step;
+    }
 }
 
 /// The sound between two samples, on a smooth curve through four of them.
@@ -389,12 +636,13 @@ pub fn from_wav(file: &[u8]) -> Option<(Vec<f32>, f64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tab::STANDARD_TUNING;
 
     const SR: f64 = 44_100.0;
 
     /// The take as a guitarist would play it, `wrong` frets away from where it should be.
     fn play(take: &Take, wrong: u8) -> Vec<f32> {
-        let technique = if take.kind.muted() { Technique::PalmMute } else { Technique::Plain };
+        let technique = take.kind.technique();
         let note = |(string, fret)| Note { technique, ..Note::new(0.0, 4.0, string, fret + wrong) };
         synth::render_metal(&Tab::new("t", 60.0, take.strings().into_iter().map(note).collect()), SR)
     }
@@ -407,7 +655,7 @@ mod tests {
             (seed as f32 / u32::MAX as f32 - 0.5) * 0.01
         };
         let all: Vec<f32> = std::iter::repeat_n(&0.0, 22_050).chain(sound).map(|s| s + hiss()).collect();
-        let mut recorder = Recorder::new(*take, SR);
+        let mut recorder = Recorder::new(*take, SR, None);
         all.chunks(441 + 70).find_map(|c| recorder.push(c))
     }
 
@@ -418,6 +666,9 @@ mod tests {
             assert_eq!(good.problem, None, "{take:?}");
             let start = good.sound.iter().position(|s| s.abs() > 0.05).expect("a pick") as f64 / SR;
             assert!(start < 0.03, "{take:?} starts {start} s late");
+            if matches!(take.kind, Kind::Dead | Kind::Pinch) {
+                continue;
+            }
             let wrong = record(&take, &play(&take, 1)).expect("something was played");
             assert!(wrong.problem.is_some(), "{take:?} one fret too high");
         }
@@ -433,6 +684,81 @@ mod tests {
         let short = &play(&take, 0)[..13_000];
         let short: Vec<f32> = short.iter().copied().chain([0.0; 44_100]).collect();
         assert_eq!(record(&take, &short).unwrap().problem, Some(Problem::TooShort));
+    }
+
+    #[test]
+    fn finger_noise_before_the_pick_is_left_out() {
+        let take = Take::all()[0];
+        let real = play(&take, 0);
+        // A scratch, half a second of near silence, then the chord.
+        let mut sound: Vec<f32> = real[..2_000].iter().map(|s| s * 0.5).collect();
+        sound.extend(real[..24_000].iter().map(|s| s * 0.04));
+        sound.extend(&real);
+        let good = record(&take, &sound).expect("something was played");
+        assert_eq!(good.problem, None);
+        assert!(level(&good.sound[2_000..6_000]) > 0.08, "starts at the pick");
+        // The same in an older recording, which was saved with the scratch.
+        let mut kit = Kit::default();
+        kit.insert(take, sound[..150_000].to_vec(), SR);
+        let tab = Tab::new("t", 60.0, take.strings().iter().map(|&(s, f)| Note::new(0.0, 2.0, s, f)).collect());
+        let out = render(&tab, &kit, SR);
+        let (early, later) = (level(&out[2_000..8_000]), level(&out[40_000..60_000]));
+        assert!(early > 0.08 && later < early * 1.6, "{early} then {later}");
+        // And a faint noise is no recording.
+        for t in &Take::all()[1..4] {
+            kit.insert(*t, play(t, 0), SR);
+        }
+        kit.insert(Take::all()[5], real[..40_000].iter().map(|s| s * 0.05).collect(), SR);
+        kit.drop_quiet();
+        assert!(!kit.has(&Take::all()[5]) && kit.has(&take));
+    }
+
+    #[test]
+    fn a_recorded_string_rings_through_hammers_and_slides() {
+        use Technique::*;
+        let kit = full_kit();
+        let note = |beat, fret, technique| Note { technique, ..Note::new(beat, 1.0, 3, fret) };
+        for (technique, to, sounding) in [(Hammer, 7, 7), (PullOff, 2, 2), (Slide, 9, 9), (Tap, 17, 17), (FullBend, 5, 7), (Bend, 5, 6)] {
+            let tab = Tab::new("t", 60.0, vec![note(0.0, 5, Plain), note(1.0, to, technique)]);
+            let sound = render(&tab, &kit, 48_000.0);
+            let hz = detect_pitch(&sound[72_000..76_800], 48_000.0).expect("a pitch");
+            let off = (hz_to_midi(hz) - (STANDARD_TUNING[3] + sounding) as f64) * 100.0;
+            assert!(off.abs() < 15.0, "{technique:?}: {off} cents");
+        }
+        // A whole power chord slides as one.
+        let chord = |beat, fret, technique| [(5, fret), (4, fret + 2)].map(|(s, f)| Note { technique, ..Note::new(beat, 1.0, s, f) });
+        let tab = Tab::new("t", 60.0, [chord(0.0, 3, Plain), chord(1.0, 5, Slide)].concat());
+        let sound = render(&tab, &kit, 48_000.0);
+        let part = &sound[60_000..84_000];
+        assert!(strength(part, 48_000.0, 45.0) > 4.0 * strength(part, 48_000.0, 43.0), "arrived at A");
+    }
+
+    #[test]
+    fn long_notes_outlast_their_recording() {
+        let kit = full_kit();
+        let tab = Tab::new("t", 60.0, vec![Note::new(0.0, 8.0, 4, 3)]);
+        let sound = render(&tab, &kit, 48_000.0);
+        let parts: Vec<f32> = sound[4_800..48_000 * 15 / 2].chunks(4_800).map(level).collect();
+        let quietest = parts.iter().fold(f32::INFINITY, |a, &p| a.min(p));
+        assert!(quietest > parts[0] * 0.3, "{parts:?}");
+    }
+
+    #[test]
+    fn a_guitar_that_is_a_little_flat_is_corrected() {
+        let take = Take { kind: Kind::Note, string: 4, fret: 4 };
+        // Played 25 hundredths of a fret too low.
+        let real = play(&take, 0);
+        let slow = 2f64.powf(-0.25 / 12.0);
+        let flat: Vec<f32> = (0..150_000).map_while(|i| between(&real, i as f64 * slow)).collect();
+        let mut kit = Kit::default();
+        kit.insert(take, flat, SR);
+        let sound = render(&Tab::new("t", 60.0, vec![Note::new(0.0, 2.0, 4, 4)]), &kit, 48_000.0);
+        let off = (hz_to_midi(detect_pitch(&sound[24_000..30_000], 48_000.0).unwrap()) - take.midi() as f64) * 100.0;
+        assert!(off.abs() < 10.0, "{off}");
+    }
+
+    fn level(sound: &[f32]) -> f32 {
+        rms(sound)
     }
 
     fn full_kit() -> Kit {

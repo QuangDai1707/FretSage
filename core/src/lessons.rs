@@ -192,8 +192,11 @@ fn technique(mark: &str) -> Option<Technique> {
         "p" => Technique::PalmMute,
         "h" => Technique::Hammer,
         "o" => Technique::PullOff,
+        "t" => Technique::Tap,
         "s" => Technique::Slide,
         "b" => Technique::Bend,
+        "bb" => Technique::FullBend,
+        "r" => Technique::Release,
         "v" => Technique::Vibrato,
         "n" => Technique::Harmonic,
         "a" => Technique::Pinch,
@@ -235,6 +238,8 @@ mod tests {
         assert_eq!(beats, [3.0, 4.0, 5.0]);
         assert_eq!((a.tab.notes[3].string, a.tab.notes[3].fret), (4, 10));
         assert_eq!(b.tab.notes[0].technique, Technique::Dead);
+        let marks: Vec<_> = read_tab("q 5't 5'bb 5'r 5'b", 4.0).unwrap().iter().map(|n| n.technique).collect();
+        assert_eq!(marks, [Technique::Tap, Technique::FullBend, Technique::Release, Technique::Bend]);
         for bad in ["> q 0", "> q 0 | 0*3", "> w ]x2", "> w [ 0", "> w 0'z", "> w 0000000"] {
             assert!(parse(&format!("== C\n# T\n@ 90\n{bad}")).is_err(), "{bad}");
         }

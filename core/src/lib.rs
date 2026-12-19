@@ -8,6 +8,7 @@ pub mod lessons;
 pub mod listen;
 pub mod metronome;
 pub mod mysongs;
+pub mod phrase;
 pub mod progress;
 pub mod samples;
 pub mod soundcheck;
